@@ -3133,10 +3133,10 @@ class Boundary extends React.Component {
 }
 
 export default function DprApp({ account, onSignOut }) {
-  return <Boundary><Main /></Boundary>;
+  return <Boundary><Main account={account} onSignOut={onSignOut} /></Boundary>;
 }
 
-function Main() {
+function Main({ account, onSignOut }) {
   const [ready, setReady] = useState(false);
   let [view, setView] = useState("dashboard");
   const [lib, setLib] = useState({ stages: [], tasks: [] });
