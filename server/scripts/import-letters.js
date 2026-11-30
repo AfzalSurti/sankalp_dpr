@@ -73,8 +73,11 @@ async function main() {
       continue;
     }
 
-    const linked = projectByName.get(String(reg.linkedProjectName ?? '').toLowerCase())
+    // A project is known by its number in the DPR application — 376, 397 — while
+    // the register also carries the tender code, so the number is tried first.
+    const linked = projectByCode.get(key.projectNumber.toLowerCase())
       ?? projectByCode.get(key.projectCode.toLowerCase())
+      ?? projectByName.get(String(reg.linkedProjectName ?? '').toLowerCase())
       ?? null;
 
     if (dryRun) {

@@ -1,0 +1,2479 @@
+{
+ "stages": [
+  {
+   "id": "s0",
+   "no": "0",
+   "name": "Project Management"
+  },
+  {
+   "id": "s1",
+   "no": "1",
+   "name": "Inception report & QAP"
+  },
+  {
+   "id": "s2",
+   "no": "2",
+   "name": "Feasibility Report incl. Alignment Option Report"
+  },
+  {
+   "id": "s3",
+   "no": "3",
+   "name": "LA & Clearance -I Report"
+  },
+  {
+   "id": "s4",
+   "no": "4",
+   "name": "Detailed Project Report"
+  },
+  {
+   "id": "s5",
+   "no": "5",
+   "name": "Civil work contract Agreement & Technical Schedule"
+  },
+  {
+   "id": "s6",
+   "no": "6",
+   "name": "LA & Clearance II Report"
+  },
+  {
+   "id": "s7",
+   "no": "7",
+   "name": "Land Award Report (LA-III Report)"
+  },
+  {
+   "id": "s8",
+   "no": "8",
+   "name": "Land possession Report (LA-IV Report)"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "t0",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.1",
+   "name": "Award of Project / LOA",
+   "clerical": true
+  },
+  {
+   "id": "t1",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.2",
+   "name": "Submission of Performance security / Bank Guarantee/ FDR",
+   "clerical": true
+  },
+  {
+   "id": "t2",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.3",
+   "name": "Signing the Tender Agreement",
+   "clerical": true
+  },
+  {
+   "id": "t3",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.4",
+   "name": "Letter for Proceeding / Work order",
+   "clerical": true
+  },
+  {
+   "id": "t4",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.5",
+   "name": "Issuance of Insurance Policy (As per tender requirement) i.e PL, PI & WC Policy etc.",
+   "clerical": true
+  },
+  {
+   "id": "t5",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.6",
+   "name": "Preparation and Submission of Extension of Time Limit Proposal"
+  },
+  {
+   "id": "t6",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.7",
+   "name": "Preparation and Submission of Excess / Extra Proposal, if any"
+  },
+  {
+   "id": "t7",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.8",
+   "name": "Preparation of NPG Proposal (Network Planning Group)"
+  },
+  {
+   "id": "t8",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.9",
+   "name": "Preparation of PATSC Proposal (Project Appraisal & Technical Scrutiny Committee)"
+  },
+  {
+   "id": "t9",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.10",
+   "name": "Preparation of PPPAC Proposal (Public Private Partnership Appraisal Committee)"
+  },
+  {
+   "id": "t10",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.11",
+   "name": "Preparation of SFC Proposal (Standing Finance Committee)"
+  },
+  {
+   "id": "t_pm0",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.12",
+   "name": "Return of EMD",
+   "clerical": true
+  },
+  {
+   "id": "t_pm1",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.13",
+   "name": "Completion Certificate",
+   "clerical": true
+  },
+  {
+   "id": "t_pm2",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.14",
+   "name": "Return of Performance Security Deposit",
+   "clerical": true
+  },
+  {
+   "id": "t_pm3",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.15",
+   "name": "Return of Addl. Performance Security Deposit",
+   "clerical": true
+  },
+  {
+   "id": "t_mpr",
+   "stage": "s0",
+   "group": null,
+   "parent": null,
+   "code": "0.16",
+   "name": "Preparation and submission of MPR",
+   "mpr": true
+  },
+  {
+   "id": "t11",
+   "stage": "s1",
+   "group": null,
+   "parent": null,
+   "code": "1.1",
+   "name": "Kick-off Meeting with client & preliminary Project site visit"
+  },
+  {
+   "id": "t12",
+   "stage": "s1",
+   "group": null,
+   "parent": null,
+   "code": "1.2",
+   "name": "Geometric Design of a Existing alignment"
+  },
+  {
+   "id": "t13",
+   "stage": "s1",
+   "group": null,
+   "parent": null,
+   "code": "1.3",
+   "name": "Submission of QAP"
+  },
+  {
+   "id": "t14",
+   "stage": "s1",
+   "group": null,
+   "parent": null,
+   "code": "1.4",
+   "name": "Exisitng Road & Existing Bridges, Culverts & Structures Inventory"
+  },
+  {
+   "id": "t15",
+   "stage": "s1",
+   "group": null,
+   "parent": null,
+   "code": "1.5",
+   "name": "Submission of Draft Inception Report"
+  },
+  {
+   "id": "t16",
+   "stage": "s1",
+   "group": null,
+   "parent": null,
+   "code": "1.6",
+   "name": "Presentation on Inception report"
+  },
+  {
+   "id": "t17",
+   "stage": "s1",
+   "group": null,
+   "parent": null,
+   "code": "1.7",
+   "name": "Comments of Client on Draft Inception Report & QAP"
+  },
+  {
+   "id": "t18",
+   "stage": "s1",
+   "group": null,
+   "parent": null,
+   "code": "1.8",
+   "name": "Submission of Final Inception Report & QAP"
+  },
+  {
+   "id": "t19",
+   "stage": "s1",
+   "group": null,
+   "parent": null,
+   "code": "1.9",
+   "name": "Approval of Final Inception Report & QAP"
+  },
+  {
+   "id": "t20",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.1",
+   "name": "Conducting Traffic surveys"
+  },
+  {
+   "id": "t21",
+   "stage": "s2",
+   "group": null,
+   "parent": "t20",
+   "code": "2.1.1",
+   "name": "Classified Traffic Volume count survey"
+  },
+  {
+   "id": "t22",
+   "stage": "s2",
+   "group": null,
+   "parent": "t20",
+   "code": "2.1.2",
+   "name": "Axle Load Survey"
+  },
+  {
+   "id": "t23",
+   "stage": "s2",
+   "group": null,
+   "parent": "t20",
+   "code": "2.1.3",
+   "name": "Origin & Destination survey"
+  },
+  {
+   "id": "t24",
+   "stage": "s2",
+   "group": null,
+   "parent": "t20",
+   "code": "2.1.4",
+   "name": "Intersection Volume Count (Turning movement survey)"
+  },
+  {
+   "id": "t25",
+   "stage": "s2",
+   "group": null,
+   "parent": "t20",
+   "code": "2.1.5",
+   "name": "Speed-Delay Survey"
+  },
+  {
+   "id": "t26",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.2",
+   "name": "Preparation of Traffic Report"
+  },
+  {
+   "id": "t27",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.3",
+   "name": "Geometric Design for various Alignment options"
+  },
+  {
+   "id": "t28",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.4",
+   "name": "Walkthrough on proposed new greenfield alignment/Bypass/Realignment /Existing alignment"
+  },
+  {
+   "id": "t29",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.5",
+   "name": "Public Consulation incl. consultation with Communities, Working NGOs & other stake-holders"
+  },
+  {
+   "id": "t30",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.6",
+   "name": "Final Geometric Design for various Alignment options"
+  },
+  {
+   "id": "t31",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.7",
+   "name": "Submission of Draft Alignment Options Report"
+  },
+  {
+   "id": "t32",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.8",
+   "name": "Submission of Draft Alignment Options presetation"
+  },
+  {
+   "id": "t33",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.9",
+   "name": "Approval of Alignment / Comments of Client on Alignment Options Report"
+  },
+  {
+   "id": "t34",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.10",
+   "name": "Submission of Final Alignment Report"
+  },
+  {
+   "id": "t35",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.11",
+   "name": "Approval of Final Alignment Report"
+  },
+  {
+   "id": "t36",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.12",
+   "name": "Exisitng Road Condition survey / NSV Survey (incl. Road inventory)"
+  },
+  {
+   "id": "t37",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.13",
+   "name": "Collection of Existing Sub-Grade Soil Sample & Testing / Trial pit investigation"
+  },
+  {
+   "id": "t38",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.14",
+   "name": "Pavement Structural Strenth Survey / FWD Test"
+  },
+  {
+   "id": "t39",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.15",
+   "name": "Pavement Design Analysis (With Different Options)"
+  },
+  {
+   "id": "t40",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.16",
+   "name": "Identification of Black Spots / Black Spots Audit report"
+  },
+  {
+   "id": "t41",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.17",
+   "name": "Existing Bridges, Culverts & Structures Condition survey"
+  },
+  {
+   "id": "t42",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.18",
+   "name": "Submission of Draft Feasibility Report (for Alignment recommend by DPR consultant)"
+  },
+  {
+   "id": "t43",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.19",
+   "name": "Comments of Client on Draft FS Report"
+  },
+  {
+   "id": "t44",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.20",
+   "name": "Submission of Final Feasibility Report"
+  },
+  {
+   "id": "t45",
+   "stage": "s2",
+   "group": null,
+   "parent": null,
+   "code": "2.21",
+   "name": "Approval of Final Feasibility Report"
+  },
+  {
+   "id": "t46",
+   "stage": "s3",
+   "group": "LA",
+   "parent": null,
+   "code": "3.1",
+   "name": "Publication of 3a / 10a Gazette Notification"
+  },
+  {
+   "id": "t47",
+   "stage": "s3",
+   "group": "LA",
+   "parent": null,
+   "code": "3.2",
+   "name": "Preparation of Draft 3A / 11 Notifications (Eligible for 1% Bonus)"
+  },
+  {
+   "id": "t48",
+   "stage": "s3",
+   "group": "LA",
+   "parent": null,
+   "code": "3.3",
+   "name": "Preparation of Estimated Cost of Land Acquisition"
+  },
+  {
+   "id": "t49",
+   "stage": "s3",
+   "group": "LA",
+   "parent": null,
+   "code": "3.4",
+   "name": "Preparation of Strip / LA Plan"
+  },
+  {
+   "id": "t50",
+   "stage": "s3",
+   "group": "LA",
+   "parent": null,
+   "code": "3.5",
+   "name": "Submission of Draft LA -I Report"
+  },
+  {
+   "id": "t51",
+   "stage": "s3",
+   "group": "LA",
+   "parent": null,
+   "code": "3.6",
+   "name": "Comments of Client on Draft LA -I Report"
+  },
+  {
+   "id": "t52",
+   "stage": "s3",
+   "group": "LA",
+   "parent": null,
+   "code": "3.7",
+   "name": "Submission of Final LA -I Report"
+  },
+  {
+   "id": "t53",
+   "stage": "s3",
+   "group": "LA",
+   "parent": null,
+   "code": "3.8",
+   "name": "Approval of Final LA -I Report"
+  },
+  {
+   "id": "t54",
+   "stage": "s3",
+   "group": "Utility",
+   "parent": null,
+   "code": "3.9",
+   "name": "Identification of surface utilities (Field Study)"
+  },
+  {
+   "id": "t55",
+   "stage": "s3",
+   "group": "Utility",
+   "parent": null,
+   "code": "3.10",
+   "name": "Identification of sub-surface utilities (Field Study) / GPR Survey"
+  },
+  {
+   "id": "t56",
+   "stage": "s3",
+   "group": "Utility",
+   "parent": null,
+   "code": "3.11",
+   "name": "Identification of Tentative Cost of relocation"
+  },
+  {
+   "id": "t57",
+   "stage": "s3",
+   "group": "Utility",
+   "parent": null,
+   "code": "3.12",
+   "name": "Submission of Utility Shifting proposals to user agency"
+  },
+  {
+   "id": "t72",
+   "stage": "s3",
+   "group": "Utility",
+   "parent": null,
+   "code": "3.13",
+   "name": "Submission of Utility relocation/ Utility plan with Detailed Utility statement"
+  },
+  {
+   "id": "t_util1",
+   "stage": "s3",
+   "group": "Utility",
+   "parent": null,
+   "code": "3.14",
+   "name": "Submission of Utility-I Report"
+  },
+  {
+   "id": "t73",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.15",
+   "name": "Initial consultation with competent authority"
+  },
+  {
+   "id": "t74",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.16",
+   "name": "Submission of Clearance proposals - Protected Forest"
+  },
+  {
+   "id": "t75",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.17",
+   "name": "Submission of Clearance proposals - Reserved Forest"
+  },
+  {
+   "id": "t76",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.18",
+   "name": "Submission of Clearance proposals - FRA Certificate"
+  },
+  {
+   "id": "t77",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.19",
+   "name": "Submission of Clearance proposals - Environment Clearance"
+  },
+  {
+   "id": "t78",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.20",
+   "name": "Submission of Clearance proposals - Wildlife Clearance"
+  },
+  {
+   "id": "t79",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.21",
+   "name": "Submission of Clearance proposals - CRZ Clearance"
+  },
+  {
+   "id": "t80",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.22",
+   "name": "Submission of Clearance proposals - Inlandwater Clearance"
+  },
+  {
+   "id": "t81",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.23",
+   "name": "Submission of Clearance proposals - Railway Clearance /GAD Submission"
+  },
+  {
+   "id": "t82",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.24",
+   "name": "Submission of Clearance proposals - Irrigation Clearance /GAD Submission"
+  },
+  {
+   "id": "t83",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.25",
+   "name": "Submission of Clearance proposals - Archeology Clearance -State protected"
+  },
+  {
+   "id": "t84",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.26",
+   "name": "Submission of Clearance proposals - Archeology Clearance-Central protected"
+  },
+  {
+   "id": "t85",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.27",
+   "name": "Submission of Clearance proposals - NHAI /GAD Submission"
+  },
+  {
+   "id": "t86",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.28",
+   "name": "Submission of Clearance proposals - State PWD/GAD Submission"
+  },
+  {
+   "id": "t87",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.29",
+   "name": "Submission of Clearance proposals - Panchayat /GAD Submission"
+  },
+  {
+   "id": "t88",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.30",
+   "name": "Submission of Clearance proposals - Local Govt. Body/GAD Submission"
+  },
+  {
+   "id": "t89",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.31",
+   "name": "Submission of Clearance proposals - R&B Design Circle (Span>60m)"
+  },
+  {
+   "id": "t90",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.32",
+   "name": "Submission of Clearance proposals - NIT (GAD Submission) (Span<= 60m)"
+  },
+  {
+   "id": "t91",
+   "stage": "s3",
+   "group": "Clearance",
+   "parent": null,
+   "code": "3.33",
+   "name": "Submission of Clearance -I Report"
+  },
+  {
+   "id": "t92",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.1",
+   "name": "Detailed Topographic Survey (on Approved alignment / Deemed to be approved alignment)"
+  },
+  {
+   "id": "t93",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.2",
+   "name": "Draft Plan - Profile Design of Highway"
+  },
+  {
+   "id": "t94",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.3",
+   "name": "Finalised Proposed Strcuture list"
+  },
+  {
+   "id": "t95",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.4",
+   "name": "Hydraulic & Hydrological Investigation report"
+  },
+  {
+   "id": "t96",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.5",
+   "name": "Geo-technical and sub-soil explorations report (Nos.of GT Inconsultation with Soil & Project Team)"
+  },
+  {
+   "id": "t97",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.6",
+   "name": "Final Plan - Profile Design of Highway (Inconsultation Design dept.) (with Prior approval of client)"
+  },
+  {
+   "id": "t98",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.7",
+   "name": "Preparation of Detialed Estimate of Highway (incl. Final TCS & Lane Configuration)"
+  },
+  {
+   "id": "t99",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.8",
+   "name": "Preparation of Proposed Structures GADs"
+  },
+  {
+   "id": "t100",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.9",
+   "name": "Preparation of Detialed Estimate of Proposed Structures"
+  },
+  {
+   "id": "t101",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.10",
+   "name": "Preparation of Design Based Report (DBR) (Road and strutuers)"
+  },
+  {
+   "id": "t102",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.11",
+   "name": "Preparation of Misc. Drawings ( Road furniture plan, Junction improvement etc..)"
+  },
+  {
+   "id": "t103",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.12",
+   "name": "Preparation of Drainage Design Report"
+  },
+  {
+   "id": "t104",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.13",
+   "name": "Preparation of Drainage plan"
+  },
+  {
+   "id": "t105",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.14",
+   "name": "Economic and financial analysis report"
+  },
+  {
+   "id": "t106",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.15",
+   "name": "Environmental Assessment Report including Environmental management Plan (EMP)"
+  },
+  {
+   "id": "t107",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.16",
+   "name": "Socio Economic impact Study (Initial social assessment/ preliminary LA resettlement plan) Resettlement Action Plan (RAP)"
+  },
+  {
+   "id": "t108",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.17",
+   "name": "Submission of Draft Detailed Project Report (on Approved Alignment)"
+  },
+  {
+   "id": "t109",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.18",
+   "name": "Comments of Client on Draft DPR"
+  },
+  {
+   "id": "t110",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.19",
+   "name": "Submission of Final Detailed Project Report"
+  },
+  {
+   "id": "t111",
+   "stage": "s4",
+   "group": null,
+   "parent": null,
+   "code": "4.20",
+   "name": "Approval of Final Detailed Project Report"
+  },
+  {
+   "id": "t112",
+   "stage": "s5",
+   "group": null,
+   "parent": null,
+   "code": "5.1",
+   "name": "Preparation of Technical Schedule (A,B,C,D) (Need for SFC..)"
+  },
+  {
+   "id": "t113",
+   "stage": "s5",
+   "group": null,
+   "parent": null,
+   "code": "5.2",
+   "name": "Submission of Draft Civil work contract Agreement with technical schedule"
+  },
+  {
+   "id": "t114",
+   "stage": "s5",
+   "group": null,
+   "parent": null,
+   "code": "5.3",
+   "name": "Submission of Bid Documents (RFP / NIT etc..)"
+  },
+  {
+   "id": "t115",
+   "stage": "s5",
+   "group": null,
+   "parent": null,
+   "code": "5.4",
+   "name": "Comments of Client on Draft Civil work contract Agreement with technical schedule"
+  },
+  {
+   "id": "t116",
+   "stage": "s5",
+   "group": null,
+   "parent": null,
+   "code": "5.5",
+   "name": "Submission of Bid Documents & Civil work Contract Agreement incl. Technical Schedule"
+  },
+  {
+   "id": "t117",
+   "stage": "s5",
+   "group": null,
+   "parent": null,
+   "code": "5.6",
+   "name": "Approval of Bid Documents & Civil work Contract Agreement incl. Technical Schedule"
+  },
+  {
+   "id": "t118",
+   "stage": "s5",
+   "group": null,
+   "parent": null,
+   "code": "5.7",
+   "name": "Prebid Query Reply"
+  },
+  {
+   "id": "t119",
+   "stage": "s5",
+   "group": null,
+   "parent": null,
+   "code": "5.8",
+   "name": "Packgae Award to Concessionaire/Contractor"
+  },
+  {
+   "id": "t120",
+   "stage": "s6",
+   "group": "LA",
+   "parent": null,
+   "code": "6.1",
+   "name": "Publication of 3A / 11 Gazette Notification"
+  },
+  {
+   "id": "t121",
+   "stage": "s6",
+   "group": "LA",
+   "parent": null,
+   "code": "6.2",
+   "name": "Fixing of Boundary pillar for PROW marking & Centre line marking"
+  },
+  {
+   "id": "t122",
+   "stage": "s6",
+   "group": "LA",
+   "parent": null,
+   "code": "6.3",
+   "name": "Joint measurement survey with DILR officials / competent authority"
+  },
+  {
+   "id": "t123",
+   "stage": "s6",
+   "group": "LA",
+   "parent": null,
+   "code": "6.4",
+   "name": "Valuation of existing properties atteched with the acquistion land"
+  },
+  {
+   "id": "t124",
+   "stage": "s6",
+   "group": "LA",
+   "parent": null,
+   "code": "6.5",
+   "name": "Publication of 3D Gazette Notification"
+  },
+  {
+   "id": "t125",
+   "stage": "s6",
+   "group": "LA",
+   "parent": null,
+   "code": "6.6",
+   "name": "Preparation of Final Strip / LA Plan"
+  },
+  {
+   "id": "t126",
+   "stage": "s6",
+   "group": "LA",
+   "parent": null,
+   "code": "6.7",
+   "name": "Submission of LA -II Report"
+  },
+  {
+   "id": "t127",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": null,
+   "code": "6.8",
+   "name": "Joint site inspection with competent authority"
+  },
+  {
+   "id": "t128",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": null,
+   "code": "6.9",
+   "name": "Submission of Utility Shifting Estimates / Quotation with NO upgradation certificate"
+  },
+  {
+   "id": "t129",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.1",
+   "name": "LT Lines"
+  },
+  {
+   "id": "t130",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.2",
+   "name": "HT Lines"
+  },
+  {
+   "id": "t131",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.3",
+   "name": "EHT Lines"
+  },
+  {
+   "id": "t132",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.4",
+   "name": "Water Pipeline"
+  },
+  {
+   "id": "t133",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.5",
+   "name": "Sewage Line"
+  },
+  {
+   "id": "t134",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.6",
+   "name": "Storm Water Line"
+  },
+  {
+   "id": "t135",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.7",
+   "name": "Hand Pumps"
+  },
+  {
+   "id": "t136",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.8",
+   "name": "OFC Line"
+  },
+  {
+   "id": "t137",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.9",
+   "name": "Telephone Cable Line"
+  },
+  {
+   "id": "t138",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.10",
+   "name": "GAS Line"
+  },
+  {
+   "id": "t139",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.11",
+   "name": "CNG Line"
+  },
+  {
+   "id": "t140",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.12",
+   "name": "Petrolium Line"
+  },
+  {
+   "id": "t141",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.13",
+   "name": "Gantry Board"
+  },
+  {
+   "id": "t142",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": "t128",
+   "code": "6.9.14",
+   "name": "Hoarding Board"
+  },
+  {
+   "id": "t143",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": null,
+   "code": "6.10",
+   "name": "Approval of Utility Shifting Estimates / Quotation"
+  },
+  {
+   "id": "t144",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": null,
+   "code": "6.11",
+   "name": "Submission Final Utility relocation plan with Detailed Utility statement"
+  },
+  {
+   "id": "t145",
+   "stage": "s6",
+   "group": "Utility",
+   "parent": null,
+   "code": "6.12",
+   "name": "Submission of Utility-II Report"
+  },
+  {
+   "id": "t146",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.13",
+   "name": "Clearance approval - Protected Forest (Stage-1)"
+  },
+  {
+   "id": "t147",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.14",
+   "name": "Clearance approval - Protected Forest (Stage-2)"
+  },
+  {
+   "id": "t148",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.15",
+   "name": "Clearance approval - Reserved Forest (Stage-1)"
+  },
+  {
+   "id": "t149",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.16",
+   "name": "Clearance approval - Reserved Forest (Stage-2)"
+  },
+  {
+   "id": "t150",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.17",
+   "name": "Clearance approval - Environment Clearance"
+  },
+  {
+   "id": "t151",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.18",
+   "name": "Clearance Approval - Wildlife Clearance"
+  },
+  {
+   "id": "t152",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.19",
+   "name": "Clearance Approval - CRZ Clearance"
+  },
+  {
+   "id": "t153",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.20",
+   "name": "Clearance Approval - Inlandwater Clearance"
+  },
+  {
+   "id": "t154",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.21",
+   "name": "Clearance Approval - Railway Clearance / GAD Approval"
+  },
+  {
+   "id": "t155",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.22",
+   "name": "Clearance Approval - Irrigation Clearance / GAD Approval"
+  },
+  {
+   "id": "t156",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.23",
+   "name": "Clearance Approval - Archeology Clearance -State protected"
+  },
+  {
+   "id": "t157",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.24",
+   "name": "Clearance Approval - Archeology Clearance-Central protected"
+  },
+  {
+   "id": "t158",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.25",
+   "name": "Clearance Approval - NHAI / GAD Approval"
+  },
+  {
+   "id": "t159",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.26",
+   "name": "Clearance Approval - State PWD / GAD Approval"
+  },
+  {
+   "id": "t160",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.27",
+   "name": "Clearance Approval - Panchayat / GAD Approval"
+  },
+  {
+   "id": "t161",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.28",
+   "name": "Clearance Approval - Local Govt. Body / GAD Approval"
+  },
+  {
+   "id": "t162",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.29",
+   "name": "Clearance Approval - R&B Design Circle (Span>60m)"
+  },
+  {
+   "id": "t163",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.30",
+   "name": "Clearance Approval - NIT (GAD Submission) (Span<= 60m)"
+  },
+  {
+   "id": "t164",
+   "stage": "s6",
+   "group": "Clearance",
+   "parent": null,
+   "code": "6.31",
+   "name": "Submission of Final Clearance-II Report"
+  },
+  {
+   "id": "t165",
+   "stage": "s7",
+   "group": null,
+   "parent": null,
+   "code": "7.1",
+   "name": "Award Decleration (3G)"
+  },
+  {
+   "id": "t166",
+   "stage": "s7",
+   "group": null,
+   "parent": null,
+   "code": "7.2",
+   "name": "Submission of Land Award Report"
+  },
+  {
+   "id": "t167",
+   "stage": "s8",
+   "group": null,
+   "parent": null,
+   "code": "8.1",
+   "name": "Deposition of compensation amount by Govt. to CALA 3(H)"
+  },
+  {
+   "id": "t168",
+   "stage": "s8",
+   "group": null,
+   "parent": null,
+   "code": "8.2",
+   "name": "Disbursement to Land owners by CALA"
+  },
+  {
+   "id": "t169",
+   "stage": "s8",
+   "group": null,
+   "parent": null,
+   "code": "8.3",
+   "name": "Receipt of Land Possession Certificate 3 ( E)"
+  },
+  {
+   "id": "t170",
+   "stage": "s8",
+   "group": null,
+   "parent": null,
+   "code": "8.4",
+   "name": "Submission of Land possession Report"
+  }
+ ],
+ "projects": [
+  {
+   "id": "p0",
+   "name": "NH8C",
+   "folder": "96",
+   "projNo": "GPIR1501R",
+   "client": "",
+   "contractValue": 3796610.17,
+   "received": 3606779.66,
+   "progress": 0.95,
+   "remark": "Excess Proposal & Final Bill is pending at EE, NH Ahmedabad office since Feb-25",
+   "ongoing": "Y",
+   "phase": "Completed",
+   "start": "2016-02-09",
+   "due": "2016-04-09",
+   "status": "Final Payment of Rs. 2,24,000/- is pending since Feb-23 Excess Proposal is at EE NH Ahm office of Rs. 1.10 Cr. Is still pending since Feb-2025",
+   "archived": true,
+   "category": "DPR",
+   "projState": "Completed"
+  },
+  {
+   "id": "p1",
+   "name": "Kerala NH766",
+   "folder": "111",
+   "projNo": "GPIR1502R",
+   "client": "",
+   "contractValue": 7277500.0,
+   "received": 2183250.0,
+   "progress": 0.3,
+   "remark": "",
+   "ongoing": "N",
+   "phase": "In progress",
+   "start": "2016-12-09",
+   "due": "2017-05-08",
+   "status": "-",
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p2",
+   "name": "Pardi Kaprada NH848",
+   "folder": "148",
+   "projNo": "GPIR1701R",
+   "client": "",
+   "contractValue": 6410000.0,
+   "received": 4166500.0,
+   "progress": 0.65,
+   "remark": "Sub of Final DPR",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2018-03-06",
+   "due": "2018-05-19",
+   "status": "HAM Schedule submitted to MoRTH July-2026. JMS Completed, 3A is completed , 3D is in Progress will be completed by Sep-2026 EOT & Excess Proposal is at DE NH Valsad office since Dec-2025",
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p3",
+   "name": "Khokhra NH58",
+   "folder": "150",
+   "projNo": "GPIR1802R",
+   "client": "",
+   "contractValue": 11818000.0,
+   "received": 10045300.0,
+   "progress": 0.85,
+   "remark": "Final Payment of Rs. 17,10,000/-pending at EE office since March-2026",
+   "ongoing": "Y",
+   "phase": "Completed",
+   "start": "2018-09-19",
+   "due": "2019-06-16",
+   "status": "DPR Work Completed EOT Proposal is in progress at DEE NH Ahm office July-2026",
+   "archived": true,
+   "category": "DPR",
+   "projState": "Completed"
+  },
+  {
+   "id": "p4",
+   "name": "Daman",
+   "folder": "157",
+   "projNo": "GPIR1801R",
+   "client": "",
+   "contractValue": 1713243.17,
+   "received": 1325536.24,
+   "progress": 0.77,
+   "remark": "Legal",
+   "ongoing": "N",
+   "phase": "Completed",
+   "start": "2018-05-07",
+   "due": "2018-06-06",
+   "status": "-",
+   "archived": true,
+   "category": "DPR",
+   "projState": "Completed"
+  },
+  {
+   "id": "p5",
+   "name": "Dholera",
+   "folder": "205",
+   "projNo": "GPIR1901R",
+   "client": "",
+   "contractValue": 4980600.0,
+   "received": 4532346.0,
+   "progress": 0.91,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "Completed",
+   "start": "2019-08-19",
+   "due": "2020-02-18",
+   "status": "Work was Completed",
+   "archived": true,
+   "category": "DPR",
+   "projState": "Completed"
+  },
+  {
+   "id": "p6",
+   "name": "Savli GIDC",
+   "folder": "244",
+   "projNo": "GPIR2001R",
+   "client": "",
+   "contractValue": 2965322.55,
+   "received": 2965322.55,
+   "progress": 1.0,
+   "remark": "Completed",
+   "ongoing": "N",
+   "phase": "Completed",
+   "start": "2020-09-10",
+   "due": "2021-03-09",
+   "status": "-",
+   "archived": true,
+   "category": "DPR",
+   "projState": "Completed"
+  },
+  {
+   "id": "p7",
+   "name": "RE Park",
+   "folder": "248",
+   "projNo": "GPIR2002R",
+   "client": "",
+   "contractValue": 2231500.0,
+   "received": 2231500.0,
+   "progress": 1.0,
+   "remark": "Diversion",
+   "ongoing": "Y",
+   "phase": "Completed",
+   "start": "2020-11-09",
+   "due": "2021-01-08",
+   "status": "-",
+   "archived": true,
+   "category": "DPR",
+   "projState": "Completed"
+  },
+  {
+   "id": "p8",
+   "name": "VUDA TP-22 PMC",
+   "folder": "261",
+   "projNo": "GPIR2003R",
+   "client": "",
+   "contractValue": 1758789.67,
+   "received": 0.0,
+   "progress": 0.0,
+   "remark": "",
+   "ongoing": "N",
+   "phase": "In progress",
+   "start": "2021-02-12",
+   "due": "2021-03-14",
+   "status": "-",
+   "category": "PMC",
+   "projState": "In progress"
+  },
+  {
+   "id": "p9",
+   "name": "Rajpipla bypass",
+   "folder": "301",
+   "projNo": "GPIR2101R",
+   "client": "",
+   "contractValue": 1227966.0,
+   "received": 552584.7,
+   "progress": 0.45,
+   "remark": "5th Gramsabha for Vavdi village was held on 27/05/2026 and comes to negative resolution. After Positvie resolution Section-11 will commence.",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2022-02-23",
+   "due": "2023-02-22",
+   "status": "Section-10(A) Published for all 5 Villages on Jun-2024 Section-11 is for 4 villages at Prant office from April-26 DPR is submitted to Division office on Jan-2024.",
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p10",
+   "name": "Palanpur bypass",
+   "folder": "310",
+   "projNo": "GPIR2102R",
+   "client": "",
+   "contractValue": 2458170.0,
+   "received": 1577161.87,
+   "progress": 0.64,
+   "remark": "Intechange development options approval is pending from Competent Authority since Jun-26",
+   "ongoing": "Y",
+   "phase": "Completed",
+   "start": "2022-03-22",
+   "due": "2023-09-21",
+   "status": "Work was Completed Extra work for intechange development at jagana junctions Options was submitted on Jun-2026",
+   "archived": true,
+   "category": "DPR",
+   "projState": "Completed"
+  },
+  {
+   "id": "p11",
+   "name": "VUDA Ring Road PMC",
+   "folder": "318",
+   "projNo": "GPIR2201R",
+   "client": "",
+   "contractValue": 416191.97,
+   "received": 416191.97,
+   "progress": 1.0,
+   "remark": "Completed",
+   "ongoing": "N",
+   "phase": "Completed",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "archived": true,
+   "category": "PMC",
+   "projState": "Completed"
+  },
+  {
+   "id": "p12",
+   "name": "Andhra NH216 PMC",
+   "folder": "326",
+   "projNo": "GSPM2201R",
+   "client": "",
+   "contractValue": 36588460.0,
+   "received": 21953076.0,
+   "progress": 0.6,
+   "remark": "60-GDR/40 Dhruv",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "category": "PMC",
+   "projState": "In progress"
+  },
+  {
+   "id": "p13",
+   "name": "Coimbatore",
+   "folder": "329",
+   "projNo": "GPIR2202R",
+   "client": "",
+   "contractValue": 5126390.0,
+   "received": 2306875.5,
+   "progress": 0.45,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p14",
+   "name": "BAUDA-Zhagadiya PMC",
+   "folder": "335",
+   "projNo": "GSPM2203R",
+   "client": "",
+   "contractValue": 3670710.0,
+   "received": 917677.5,
+   "progress": 0.25,
+   "remark": "Completed",
+   "ongoing": "N",
+   "phase": "Completed",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "archived": true,
+   "category": "PMC",
+   "projState": "Completed"
+  },
+  {
+   "id": "p15",
+   "name": "Madurai Bypass",
+   "folder": "338",
+   "projNo": "GPIR2204R",
+   "client": "",
+   "contractValue": 6806500.0,
+   "received": 680650.0,
+   "progress": 0.1,
+   "remark": "Foreclosure Amount",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p16",
+   "name": "NH8C -Flyover",
+   "folder": "383",
+   "projNo": "GPIB22003",
+   "client": "",
+   "contractValue": 1833923.73,
+   "received": 1742227.54,
+   "progress": 0.95,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "Completed",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "archived": true,
+   "category": "DPR",
+   "projState": "Completed"
+  },
+  {
+   "id": "p17",
+   "name": "Nagaland PMC",
+   "folder": "361",
+   "projNo": "GSPM2204R",
+   "client": "",
+   "contractValue": 33834940.0,
+   "received": 8416441.32,
+   "progress": 0.25,
+   "remark": "After Alignment confirmation",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "category": "PMC",
+   "projState": "In progress"
+  },
+  {
+   "id": "p18",
+   "name": "Surat HSC",
+   "folder": "369",
+   "projNo": "GSIR2302R",
+   "client": "",
+   "contractValue": 1948918.64,
+   "received": 292337.8,
+   "progress": 0.15,
+   "remark": "TS and DTP approval payment of Rs. 6.89 Laksh was pending since 12 Months",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2023-07-10",
+   "due": "2025-07-09",
+   "status": "DPR work was completed and Agency is appoint Detailed Design work for VUPs is in Progress Section-10(A) Published for 2 Villages on Feb-2025 and Pending for 1 village at Mehsul Dept. since Jun-26 and For 1 village under SUDA will be under JMS process Section-11 is for 2 villages was pulblished at April-25 Section-19 for kapletha village was published on April-26",
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p19",
+   "name": "Navsari HSC",
+   "folder": "377",
+   "projNo": "GSIR2304R",
+   "client": "",
+   "contractValue": 1948918.64,
+   "received": 1364243.05,
+   "progress": 0.7,
+   "remark": "Pillar marking Extra payment of Rs.20,00,000/- still pending from Division office since Aug-2025. TS of Pillar marking Extra payment at EE office from Jan-26",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2023-08-03",
+   "due": "2025-08-02",
+   "status": "DPR work was completed and Agency is appoint Detailed Design work in Progress for VUPs, Maroli Flyyover and Mindhola river Major Bridge. Section-10(A) Published for all 7 Villages on July-2025 Section-11 is for all 7 villages was pulblished on Jan-2026 Section-12 (JMS) is Completed for all 7 villages on Jun-26 Section-19 for 1 village was at Prant office since May-2026 and remainng 6 Villages pending at Mehsul Dept. since Jun-26.",
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p20",
+   "name": "Vadodara - SOU",
+   "folder": "376",
+   "projNo": "GSIR2305R",
+   "client": "",
+   "contractValue": 5900000.0,
+   "received": 2500000.0,
+   "progress": 0.5,
+   "remark": "Pending GAD preparation payment for kelanpur and dabhoi elevated corridor નર્મદા જીલ્લાના ૧૭ ગામો પૈકી ૯ ગામોના સંમતિ ઠરાવ મળેલ છે જે પૈકી ૮ ગામો તા. ૨૧-૦૪-૨૦૨૬ કલમ-૧૧(૧)મહેસૂલ વિભાગમાં સાદર કરેલ છે. જેમાં સંમતિ ઠરાવ બાબતે ક્ષતિ આવેલ હોઈ, જે પુન: ગ્રામસભા યોજવામાં આવશે.",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2023-08-21",
+   "due": "2025-08-20",
+   "status": "Phase-1 DPR Work Completed and Execution work in progress. Phase-2 Work in Progress Dhadhar MJB GAD Approved , Jambuva MJB GAD under Approval since April-2026 Block Estimate of Kelanur and Dabhoi bypaasses for PAA submiteed Jun-2026 Section-10(A) Published for all 36 Villages on Nov-2025 Section-11 is for 19 villages was pulblished on Feb-2026 and Remaining villages of 9 Village at Prant office since March-26 and 8 villages at mehsul Dept. since April-2026. Section-15 - Objections under process for 17 Villages of Dabhoi Prant. Section-19 for 1 village-Kelanpur was at Prant office since May-2026",
+   "taxPct": 0,
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p21",
+   "name": "Assam NH427 PMC",
+   "folder": "396",
+   "projNo": "GSPM2301R",
+   "client": "",
+   "contractValue": 20637878.0,
+   "received": 12382726.8,
+   "progress": 0.6,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "category": "PMC",
+   "projState": "In progress"
+  },
+  {
+   "id": "p22",
+   "name": "Ankleshwar-Rajpipla",
+   "folder": "397",
+   "projNo": "GPIR2307R",
+   "client": "",
+   "contractValue": 18700000.0,
+   "received": 5546610.17,
+   "progress": 0.35,
+   "remark": "Stage-I Forest clearance received, Payment of Rs. 2,14,89,501/- for Non PF, PF & RF was Pending from EE office since 2 Months Stage-II will receive after this payment deposition ભરુચ જીલ્લાના 22 ગામની કલમ- ૧૧(૧) માટે ગ્રામસભાના સંમતિ ઠરાવ મેળવવા માટેની કાર્યવાહી પ્રગતિ હેઠળ છે. નર્મદા જીલ્લાના ૧૫ ગામો પૈકી ૧૦ ગામોમાં સંમતિ ઠરાવ મળેલ છે. બાકી ૫ ગામોમાં પુન: ગ્રામસભાનું આયોજન કરેલ છે. સંમતી ઠરાવ બાદ કલમ ૧૧(૧) કાર્યવાહી થશે.",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2024-01-25",
+   "due": "2026-01-24",
+   "status": "Phase-1 DPR Work Completed, Execution work in progress. Phase-2 Work in Progress, P&P Prepared , Block Estimate prepared. Section-10(A) Published for 42 Villages on Nov-2025 and for 2 Villages at Prant office since Dec-2025. Section-11 is for 4 villages was pulblished on Feb-2026 and Remaining villages of 37 Village at Prant office since March-26",
+   "taxPct": 0,
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p23",
+   "name": "Porbandar DPR",
+   "folder": "414",
+   "projNo": "GPIR2308R",
+   "client": "",
+   "contractValue": 3467500.0,
+   "received": 1028495.76,
+   "progress": 0.35,
+   "remark": "JMS pending Since April-26 due to Pending Payment to DILR officials",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2024-03-14",
+   "due": "2026-03-14",
+   "status": "DPR Submission in Progress will be submitted on Aug-2026. Section-10(A) Published for 1 Villages on Jan-2026 Section-11 Published for 1 Villages on April-26 Section-19 will be Published for 1 Villages on Jan-27 after JMS.",
+   "taxPct": 0,
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p24",
+   "name": "Amod Dahej",
+   "folder": "415",
+   "projNo": "GSIR2401R",
+   "client": "",
+   "contractValue": 16900000.0,
+   "received": 7877118.64,
+   "progress": 0.55,
+   "remark": "JMS pending Since March-26 due to Pending Payment to DILR officials for Amod Taluka. વાગરા તાલુકાની JMS માટેની માપણી ફી ભરપાઈ થઈ ગયેલ છે. DILR શ્રી પાસે માપણીની તારીખ મેળવવાની કામગિરિ પ્રગતિ હેઠળ છે",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2025-01-07",
+   "due": "2027-07-06",
+   "status": "DPR Work Completed/Agency appointed Section-10(A) Published for 9 Villages on Sep-2025 and remaining 2 Villages at prant office since Dec-25 Section-11 Published for 8 Villages on Jan-26 and remaining 1 village at Prant office since March-26. Section-19 will be Published for 1 Villages on Jan-27 after JMS.",
+   "taxPct": 0,
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p25",
+   "name": "VUDA Green Road PMC",
+   "folder": "418",
+   "projNo": "GSPM2501R",
+   "client": "",
+   "contractValue": 40305737.84,
+   "received": 0.0,
+   "progress": 0.0,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "taxPct": 18.0,
+   "category": "PMC",
+   "projState": "In progress"
+  },
+  {
+   "id": "p26",
+   "name": "VUDA Samyala ROB PMC",
+   "folder": "419",
+   "projNo": "GSPM2301S",
+   "client": "",
+   "contractValue": null,
+   "received": 0.0,
+   "progress": null,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "category": "PMC",
+   "projState": "In progress"
+  },
+  {
+   "id": "p27",
+   "name": "NH-64 DPR",
+   "folder": "421",
+   "projNo": "GSIR2507R",
+   "client": "",
+   "contractValue": 39520667.0,
+   "received": 3952066.7,
+   "progress": 0.1,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2026-02-02",
+   "due": "2027-07-27",
+   "status": "Feasibility is in progress - Alignment option report is in progress will be submit on July-26",
+   "taxPct": 18.0,
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p28",
+   "name": "Netrang DPR",
+   "folder": "422A",
+   "projNo": "GSIR2509R",
+   "client": "",
+   "contractValue": 44492000.0,
+   "received": 15572200.0,
+   "progress": 0.35,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "taxPct": 18.0,
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p29",
+   "name": "Dahod DPR",
+   "folder": "422B",
+   "projNo": "GSIR2509R",
+   "client": "",
+   "contractValue": 46816000.0,
+   "received": 1170400.0,
+   "progress": 0.03,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "taxPct": 18.0,
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p30",
+   "name": "Navsari SER",
+   "folder": "423",
+   "projNo": "GSIR2511R",
+   "client": "",
+   "contractValue": 37350000.0,
+   "received": 0.0,
+   "progress": 0.0,
+   "remark": "Pending for Alignment approval from concern authority after that we can Submit DPR Pending payment of Identiifcation of SER Roads of Rs. 37 Lakhs since May-2026",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2026-03-27",
+   "due": "2027-09-18",
+   "status": "Identiifcation of SER Roads was submitted on April-26 TOPO Survey Completed on May-2026 Alignment Options report submitted on Jun-26",
+   "taxPct": 18.0,
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p31",
+   "name": "Bhavnagar DPR",
+   "folder": "424",
+   "projNo": "GSIR2602R",
+   "client": "",
+   "contractValue": 11211330.0,
+   "received": 5045098.5,
+   "progress": 45.0,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "",
+   "due": "",
+   "status": "-",
+   "taxPct": 18.0,
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p32",
+   "name": "Tapi SER",
+   "folder": "425",
+   "projNo": "GSIR2603R",
+   "client": "",
+   "contractValue": 46002033.0,
+   "received": 0.0,
+   "progress": 0.0,
+   "remark": "",
+   "ongoing": "Y",
+   "phase": "In progress",
+   "start": "2026-05-21",
+   "due": "2027-09-18",
+   "status": "Topo Survey is in progress it will on hault due to heavy rainfall since 10 Days",
+   "taxPct": 18.0,
+   "category": "DPR",
+   "projState": "In progress"
+  },
+  {
+   "id": "p33",
+   "name": "Waghodia Bypass",
+   "folder": "427",
+   "projNo": "GSIR2604R",
+   "client": "",
+   "contractValue": 6719000.0,
+   "received": null,
+   "progress": null,
+   "remark": "",
+   "ongoing": "",
+   "phase": "Not started",
+   "start": "",
+   "due": "",
+   "status": "WO Pending since 15 Days",
+   "category": "DPR",
+   "projState": "Not started"
+  },
+  {
+   "id": "p34",
+   "name": "Chota Udaipur Bypass",
+   "folder": "428",
+   "projNo": "GSIR2607R",
+   "client": "",
+   "contractValue": 8314000.0,
+   "received": 0.0,
+   "progress": 0.0,
+   "remark": "BG will Deposite before 15/7/2026",
+   "ongoing": "",
+   "phase": "Not started",
+   "start": "",
+   "due": "",
+   "status": "LOA Received on 1/7/2026",
+   "taxPct": 18.0,
+   "category": "DPR",
+   "projState": "Not started"
+  },
+  {
+   "id": "p35",
+   "name": "NH 329A PMC",
+   "folder": "",
+   "projNo": "",
+   "client": "",
+   "contractValue": 16835550.0,
+   "phase": "In progress",
+   "taxPct": 18.0,
+   "category": "PMC",
+   "projState": "In progress"
+  }
+ ],
+ "team": [
+  "Aasim",
+  "Ankit",
+  "Aum",
+  "Bhavesh",
+  "Design Team",
+  "DGM",
+  "Gopal",
+  "Govardhan",
+  "Hardik",
+  "Harsh",
+  "Highway Design Team",
+  "Hydro Team",
+  "Jaimin",
+  "Jaydeep",
+  "Keyur",
+  "Krupesh",
+  "LA Team",
+  "Mahesh",
+  "Mrinal",
+  "Prabhiksha",
+  "Project Co-ordinator",
+  "Project Team",
+  "Rahul",
+  "Rajnish",
+  "Shyam",
+  "Siddarth",
+  "Survey Team",
+  "Toshit",
+  "Viren",
+  "Yashshwini"
+ ],
+ "rules": [
+  [
+   "lt lines",
+   "Rahul"
+  ],
+  [
+   "ht lines",
+   "Rahul"
+  ],
+  [
+   "eht lines",
+   "Rahul"
+  ],
+  [
+   "gantry",
+   "Rahul"
+  ],
+  [
+   "hoarding",
+   "Rahul"
+  ],
+  [
+   "water pipeline",
+   "Mrinal"
+  ],
+  [
+   "sewage",
+   "Mrinal"
+  ],
+  [
+   "storm water",
+   "Mrinal"
+  ],
+  [
+   "hand pump",
+   "Mrinal"
+  ],
+  [
+   "ofc",
+   "Mahesh"
+  ],
+  [
+   "telephone",
+   "Mahesh"
+  ],
+  [
+   "gas line",
+   "Mahesh"
+  ],
+  [
+   "cng",
+   "Mahesh"
+  ],
+  [
+   "petrolium",
+   "Mahesh"
+  ],
+  [
+   "utility shifting plan",
+   "Jaimin"
+  ],
+  [
+   "utility",
+   "Aum"
+  ],
+  [
+   "traffic",
+   "Prabhiksha"
+  ],
+  [
+   "nsv",
+   "Prabhiksha"
+  ],
+  [
+   "origin",
+   "Prabhiksha"
+  ],
+  [
+   "axle",
+   "Prabhiksha"
+  ],
+  [
+   "speed-delay",
+   "Prabhiksha"
+  ],
+  [
+   "intersection volume",
+   "Prabhiksha"
+  ],
+  [
+   "economic and financial",
+   "Prabhiksha"
+  ],
+  [
+   "crz",
+   "Prabhiksha"
+  ],
+  [
+   "fwd",
+   "Yashshwini"
+  ],
+  [
+   "pavement",
+   "Yashshwini"
+  ],
+  [
+   "sub-grade",
+   "Yashshwini"
+  ],
+  [
+   "material",
+   "Yashshwini"
+  ],
+  [
+   "environment",
+   "Yashshwini"
+  ],
+  [
+   "emp",
+   "Yashshwini"
+  ],
+  [
+   "socio economic",
+   "Yashshwini"
+  ],
+  [
+   "rap",
+   "Yashshwini"
+  ],
+  [
+   "wildlife",
+   "Hardik"
+  ],
+  [
+   "esz",
+   "Hardik"
+  ],
+  [
+   "drainage",
+   "Hardik"
+  ],
+  [
+   "hydraulic",
+   "Hardik"
+  ],
+  [
+   "black spot",
+   "Hardik"
+  ],
+  [
+   "safety audit",
+   "Hardik"
+  ],
+  [
+   "archeology",
+   "Ankit"
+  ],
+  [
+   "inlandwater",
+   "Ankit"
+  ],
+  [
+   "strip",
+   "Ankit"
+  ],
+  [
+   "land",
+   "Ankit"
+  ],
+  [
+   "3a",
+   "Ankit"
+  ],
+  [
+   "3(a)",
+   "Ankit"
+  ],
+  [
+   "3d",
+   "Ankit"
+  ],
+  [
+   "award",
+   "Ankit"
+  ],
+  [
+   "cadastral",
+   "Ankit"
+  ],
+  [
+   "possession",
+   "Ankit"
+  ],
+  [
+   "dilr",
+   "Ankit"
+  ],
+  [
+   "boundary pillar",
+   "Ankit"
+  ],
+  [
+   "nhai",
+   "Aum"
+  ],
+  [
+   "irrigation",
+   "Bhavesh"
+  ],
+  [
+   "state pwd",
+   "Bhavesh"
+  ],
+  [
+   "panchayat",
+   "Bhavesh"
+  ],
+  [
+   "local govt",
+   "Bhavesh"
+  ],
+  [
+   "railway",
+   "Krupesh"
+  ],
+  [
+   "design circle",
+   "Krupesh"
+  ],
+  [
+   "nit",
+   "Krupesh"
+  ],
+  [
+   "gad",
+   "Krupesh"
+  ],
+  [
+   "structure",
+   "Krupesh"
+  ],
+  [
+   "bridge",
+   "Krupesh"
+  ],
+  [
+   "culvert",
+   "Krupesh"
+  ],
+  [
+   "geo-technical",
+   "Krupesh"
+  ],
+  [
+   "forest",
+   "Viren"
+  ],
+  [
+   "fra",
+   "Viren"
+  ],
+  [
+   "inception",
+   "Viren"
+  ],
+  [
+   "qap",
+   "Viren"
+  ],
+  [
+   "clearance",
+   "Viren"
+  ],
+  [
+   "topographic",
+   "Survey Team"
+  ],
+  [
+   "road furniture",
+   "Siddarth"
+  ],
+  [
+   "toll",
+   "Siddarth"
+  ],
+  [
+   "rest area",
+   "Siddarth"
+  ],
+  [
+   "bus bay",
+   "Keyur"
+  ],
+  [
+   "truck lay",
+   "Keyur"
+  ],
+  [
+   "tcs",
+   "Harsh"
+  ],
+  [
+   "plan - profile",
+   "Jaimin"
+  ],
+  [
+   "plan-profile",
+   "Jaimin"
+  ],
+  [
+   "junction",
+   "Jaimin"
+  ],
+  [
+   "geometric design",
+   "Highway Design Team"
+  ],
+  [
+   "alignment",
+   "Aum"
+  ],
+  [
+   "feasibility",
+   "Aum"
+  ],
+  [
+   "walkthrough",
+   "Aum"
+  ],
+  [
+   "public consulation",
+   "Aum"
+  ],
+  [
+   "bid document",
+   "Project Co-ordinator"
+  ],
+  [
+   "schedule",
+   "Project Co-ordinator"
+  ],
+  [
+   "agreement",
+   "Project Co-ordinator"
+  ],
+  [
+   "npg",
+   "Project Co-ordinator"
+  ],
+  [
+   "patsc",
+   "Project Co-ordinator"
+  ],
+  [
+   "pppac",
+   "Project Co-ordinator"
+  ],
+  [
+   "sfc",
+   "Project Co-ordinator"
+  ],
+  [
+   "insurance",
+   "Project Co-ordinator"
+  ],
+  [
+   "security",
+   "Project Co-ordinator"
+  ],
+  [
+   "proposal",
+   "Project Co-ordinator"
+  ]
+ ],
+ "billTemplate": [
+  {
+   "name": "Submission of final QAP and Inception Report",
+   "pct": 2.5
+  },
+  {
+   "name": "Approval of final Alignment Report",
+   "pct": 10
+  },
+  {
+   "name": "Submission of LAC-1 and LAC-2 proposals",
+   "pct": 10
+  },
+  {
+   "name": "Submission of Final Feasibility Report",
+   "pct": 7.5
+  },
+  {
+   "name": "Submission of 3(a) notification and draft 3A",
+   "pct": 5
+  },
+  {
+   "name": "Submission of all utility shifting proposals",
+   "pct": 5
+  },
+  {
+   "name": "Submission of bidding documents and technical schedules",
+   "pct": 5
+  },
+  {
+   "name": "Submission and approval of Final DPR",
+   "pct": 5
+  },
+  {
+   "name": "Appraisal of project by PATSC / IAC",
+   "pct": 5
+  },
+  {
+   "name": "Stage-I clearances (forest, environment, wildlife)",
+   "pct": 5
+  }
+ ]
+}
