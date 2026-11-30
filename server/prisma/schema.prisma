@@ -1,11 +1,21 @@
 // Sankalp DPR 2.0 — database schema
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
 
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ADMIN    the single DPR co-admin account — full access
+// PMO      admin-level access, for a second manager if ever needed
+// EMPLOYEE sees only their own tasks, visits, expenses and referred letters
 enum Role {
-  ADMIN       // the single DPR co-admin account — full access
-  PMO         // admin-level access, for a second manager if ever needed
-  EMPLOYEE    // sees only their own tasks, visits, expenses and referred letters
+  ADMIN
+  PMO
+  EMPLOYEE
 }
 
 model User {
@@ -29,29 +39,32 @@ model User {
 }
 
 model Session {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  tokenHash String   @unique
-  userAgent String   @default("")
-  ip        String   @default("")
+  tokenHash String    @unique
+  userAgent String    @default("")
+  ip        String    @default("")
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
 }
 
-// The operational DPR application (projects, stage checklist, bills, securities,
-// expenses, visits …) keeps its documents here, one row per key, each carrying a
-// version so two people editing at once cannot silently overwrite each other.
+// The operational DPR application (projects, stage checklist, bills,
+// securities, expenses, visits …) keeps its documents here, one row per key,
+// each carrying a version so two people editing at once cannot silently
+// overwrite each other.
 model AppState {
   key       String   @id
   data      Json
   version   Int      @default(1)
   updatedAt DateTime @updatedAt
   updatedBy String?
-  author    User?    @relation("AppStateAuthor", fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  author User? @relation("AppStateAuthor", fields: [updatedBy], references: [id], onDelete: SetNull)
 }
 
 model AppStateRevision {
@@ -68,8 +81,8 @@ model AppStateRevision {
 // A real project. The letter register may point at one, but never depends on it.
 model Project {
   id        String   @id @default(cuid())
-  code      String   @unique          // folder / short code, e.g. "GSIR2305R"
-  number    String   @default("")     // e.g. "376"
+  code      String   @unique
+  number    String   @default("")
   name      String
   client    String   @default("")
   createdAt DateTime @default(now())
@@ -78,11 +91,24 @@ model Project {
   letterProjects LetterProject[]
 }
 
-/* ---------------- Letter numbering ---------------- */
+// ---------------- Letter numbering ----------------
 
-enum LetterCategory { INWARD OUTWARD OTHER }
-enum LetterActionType { FOLLOW_UP REPLY }
-enum LetterActionStatus { PENDING COMPLETED CLOSE }
+enum LetterCategory {
+  INWARD
+  OUTWARD
+  OTHER
+}
+
+enum LetterActionType {
+  FOLLOW_UP
+  REPLY
+}
+
+enum LetterActionStatus {
+  PENDING
+  COMPLETED
+  CLOSE
+}
 
 model LetterProject {
   id                 String   @id @default(cuid())
@@ -155,7 +181,8 @@ model AuditLog {
   detail    Json?
   ip        String   @default("")
   createdAt DateTime @default(now())
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([entity, entityId])
   @@index([createdAt])

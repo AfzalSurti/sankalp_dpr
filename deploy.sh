@@ -73,6 +73,14 @@ survey() {
   fi
 
   echo
+  bold "Ports this will take"
+  if [ -f .env ]; then
+    echo "    database $(grep -E '^DB_PORT=' .env | cut -d= -f2), API $(grep -E '^API_PORT=' .env | cut -d= -f2) — both on 127.0.0.1 only"
+  else
+    echo "    database $(pick_port 5433), API $(pick_port 4010) — both on 127.0.0.1 only"
+  fi
+
+  echo
   bold "DNS"
   local ip; ip="$( (getent hosts "$APP_HOST" || true) | awk '{print $1}' | head -1 )"
   if [ -n "$ip" ]; then ok "$APP_HOST resolves to $ip"
@@ -85,6 +93,29 @@ survey() {
 # ───────────────────────────── prerequisites ─────────────────────────────
 
 need_root() { [ "$(id -u)" -eq 0 ] || die "run this with sudo: sudo ./deploy.sh"; }
+
+# True when nothing is listening on the port, on any address.
+port_free() {
+  local p="$1"
+  if command -v ss >/dev/null 2>&1; then
+    ! ss -lnt 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${p}$"
+  elif command -v netstat >/dev/null 2>&1; then
+    ! netstat -lnt 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${p}$"
+  else
+    ! (exec 3<>"/dev/tcp/127.0.0.1/${p}") 2>/dev/null
+  fi
+}
+
+# The first free port at or after the one asked for. A server that has been
+# running for years already has things on the obvious numbers.
+pick_port() {
+  local p="$1" limit=$((${1} + 60))
+  while [ "$p" -lt "$limit" ]; do
+    if port_free "$p"; then echo "$p"; return 0; fi
+    p=$((p + 1))
+  done
+  die "could not find a free port near $1"
+}
 
 install_docker() {
   command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1 && return
@@ -105,18 +136,38 @@ install_nginx() {
 # ───────────────────────────── configuration ─────────────────────────────
 
 write_env() {
-  if [ -f .env ]; then ok ".env already exists — keeping the secrets in it"; return; fi
+  if [ -f .env ]; then
+    ok ".env already exists — keeping the secrets in it"
+    local have_db have_api
+    have_db="$(grep -E '^DB_PORT=' .env | cut -d= -f2)"
+    have_api="$(grep -E '^API_PORT=' .env | cut -d= -f2)"
+    if [ -n "$have_db" ] && ! port_free "$have_db" && ! docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^sankalp-db$'; then
+      local fixed; fixed="$(pick_port "$have_db")"
+      sed -i "s/^DB_PORT=.*/DB_PORT=${fixed}/" .env
+      warn "port $have_db is in use by something else — the database moved to $fixed"
+    fi
+    if [ -n "$have_api" ] && ! port_free "$have_api" && ! docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^sankalp-api$'; then
+      local fixedapi; fixedapi="$(pick_port "$have_api")"
+      sed -i "s/^API_PORT=.*/API_PORT=${fixedapi}/" .env
+      warn "port $have_api is in use by something else — the API moved to $fixedapi"
+    fi
+    return
+  fi
   bold "Generating .env"
-  local pw jwt
+  local pw jwt dbport apiport
   pw="$(openssl rand -base64 30 | tr -d '/+=' | head -c 32)"
   jwt="$(openssl rand -base64 64 | tr -d '\n')"
+  dbport="$(pick_port 5433)"
+  apiport="$(pick_port 4010)"
+  [ "$dbport" = "5433" ] || warn "5433 is taken — the database will use $dbport"
+  [ "$apiport" = "4010" ] || warn "4010 is taken — the API will use $apiport"
   cat > .env <<ENV
 APP_HOST=${APP_HOST}
 POSTGRES_USER=sankalp
 POSTGRES_PASSWORD=${pw}
 POSTGRES_DB=sankalp
-DB_PORT=5433
-API_PORT=4010
+DB_PORT=${dbport}
+API_PORT=${apiport}
 JWT_SECRET=${jwt}
 SESSION_DAYS=30
 COOKIE_SECURE=true
