@@ -1,0 +1,46 @@
+========================================================================
+ SANKALP DPR 2.0  —  the two steps that put it live
+========================================================================
+
+STEP 1 — push the code (your own PowerShell, not Claude's)
+
+   cd D:\Downloads\sankalp-dpr
+   git push -u origin main
+
+   The repo is already created, committed and pointed at
+   https://github.com/AfzalSurti/sankalp_dpr.git — only the push is left.
+   If it asks for a password, use a GitHub personal access token.
+
+
+STEP 2 — deploy (same PowerShell)
+
+   ssh -i "D:\Downloads\geoapp_ssh" appuser@200.234.33.215
+
+   then, on the server:
+
+   sudo git clone https://github.com/AfzalSurti/sankalp_dpr.git /opt/sankalp-dpr
+   cd /opt/sankalp-dpr
+   sudo ./deploy.sh --check      # look first: changes nothing
+   sudo ./deploy.sh              # install
+
+   --check prints the ports in use, the web server, the containers already
+   running and the free disk, so you can see it will not collide with
+   anything before it touches the machine.
+
+   The install takes about 8 minutes. At the end it prints the URL and
+   writes CREDENTIALS.txt with every account's first password.
+
+
+IF ANYTHING FAILS
+
+   sudo docker compose -f /opt/sankalp-dpr/docker-compose.yml logs -n 100 api
+
+   Paste that back to me and I will fix it.
+
+
+AFTERWARDS
+
+   https://sankalp-dpr.geoapp.in
+   cat /opt/sankalp-dpr/CREDENTIALS.txt    # hand out, then delete
+   Change the appuser password — it was sent over chat.
+========================================================================
