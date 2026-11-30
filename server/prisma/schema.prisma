@@ -1,0 +1,162 @@
+// Sankalp DPR 2.0 — database schema
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+enum Role {
+  ADMIN       // the single DPR co-admin account — full access
+  PMO         // admin-level access, for a second manager if ever needed
+  EMPLOYEE    // sees only their own tasks, visits, expenses and referred letters
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(EMPLOYEE)
+  active       Boolean   @default(true)
+  mustChangePw Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sessions        Session[]
+  referredLetters LetterEntry[] @relation("LetterReferredTo")
+  auditEvents     AuditLog[]
+  stateWrites     AppState[]    @relation("AppStateAuthor")
+
+  @@index([role, active])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  userAgent String   @default("")
+  ip        String   @default("")
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+// The operational DPR application (projects, stage checklist, bills, securities,
+// expenses, visits …) keeps its documents here, one row per key, each carrying a
+// version so two people editing at once cannot silently overwrite each other.
+model AppState {
+  key       String   @id
+  data      Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+  author    User?    @relation("AppStateAuthor", fields: [updatedBy], references: [id], onDelete: SetNull)
+}
+
+model AppStateRevision {
+  id        String   @id @default(cuid())
+  key       String
+  version   Int
+  data      Json
+  updatedBy String?
+  createdAt DateTime @default(now())
+
+  @@index([key, version])
+}
+
+// A real project. The letter register may point at one, but never depends on it.
+model Project {
+  id        String   @id @default(cuid())
+  code      String   @unique          // folder / short code, e.g. "GSIR2305R"
+  number    String   @default("")     // e.g. "376"
+  name      String
+  client    String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  letterProjects LetterProject[]
+}
+
+/* ---------------- Letter numbering ---------------- */
+
+enum LetterCategory { INWARD OUTWARD OTHER }
+enum LetterActionType { FOLLOW_UP REPLY }
+enum LetterActionStatus { PENDING COMPLETED CLOSE }
+
+model LetterProject {
+  id                 String   @id @default(cuid())
+  projectNumber      String
+  projectCode        String
+  shortName          String
+  fullName           String   @default("")
+  projectCoordinator String   @default("")
+  projectEngineer    String   @default("")
+  // Optional override for the outward number. Placeholders: {projectNumber}
+  // {projectCode} {serial} {sequence} {fy}. Blank uses the standard
+  // {projectNumber}/{projectCode}/{serial}/{sequence}.
+  outwardFormat      String   @default("")
+  linkedProjectId    String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  linkedProject Project?      @relation(fields: [linkedProjectId], references: [id], onDelete: SetNull)
+  letters       LetterEntry[]
+
+  @@unique([projectNumber, projectCode])
+  @@index([shortName])
+  @@index([linkedProjectId])
+}
+
+model LetterEntry {
+  id               String              @id @default(cuid())
+  letterProjectId  String
+  sortOrder        Float
+  serialLabel      String
+  letterDate       DateTime?
+  letterNumber     String              @default("")
+  category         LetterCategory
+  sentBy           String              @default("")
+  sentTo           String              @default("")
+  subject          String              @default("")
+  ccTo             String              @default("")
+  referredTo       String              @default("")
+  referredToUserId String?
+  subjectCategory  String              @default("")
+  letterLinkUrl    String?
+  outwardSequence  String?
+  needsReply       Boolean?
+  repliedAt        DateTime?
+  replyOfSerial    String?
+  remark           String              @default("")
+  actionType       LetterActionType?
+  actionStatus     LetterActionStatus?
+  employeeRemark   String              @default("")
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  letterProject  LetterProject @relation(fields: [letterProjectId], references: [id], onDelete: Cascade)
+  referredToUser User?         @relation("LetterReferredTo", fields: [referredToUserId], references: [id], onDelete: SetNull)
+
+  @@index([letterProjectId, sortOrder])
+  @@index([letterProjectId, category])
+  @@index([letterProjectId, needsReply, repliedAt])
+  @@index([letterProjectId, replyOfSerial])
+  @@index([referredToUserId, actionStatus])
+  @@index([referredToUserId, needsReply, repliedAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String   @default("")
+  entityId  String   @default("")
+  detail    Json?
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}

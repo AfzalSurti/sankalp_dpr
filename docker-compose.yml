@@ -1,0 +1,42 @@
+# Sankalp DPR 2.0
+# Nothing is published on a public port: the API listens on the loopback
+# address only, and the machine's own web server proxies to it. That keeps
+# whatever already runs on this box untouched.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sankalp-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sankalp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-sankalp}
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+      - ./backups:/backups
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sankalp} -d ${POSTGRES_DB:-sankalp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: sankalp-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sankalp}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-sankalp}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      SESSION_DAYS: ${SESSION_DAYS:-30}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@geoapp.in}
+      ACCOUNT_DOMAIN: ${ACCOUNT_DOMAIN:-geoapp.in}
+      NODE_ENV: production
+      PORT: 4000
+    ports:
+      - "127.0.0.1:${API_PORT:-4010}:4000"
