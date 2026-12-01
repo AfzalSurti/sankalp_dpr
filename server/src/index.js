@@ -12,6 +12,12 @@ import { prisma } from './db.js';
 import { router as authRoutes } from './routes/auth.js';
 import { router as stateRoutes } from './routes/state.js';
 import { router as letterRoutes } from './routes/letters.js';
+import { catchAsync, wrapHandler } from './lib/catchAsync.js';
+
+// A stray rejection must be logged, not take the API down for everyone.
+process.on('unhandledRejection', (reason) => {
+  console.error('unhandled rejection:', reason);
+});
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -27,18 +33,18 @@ app.use(cors({ origin: origins.length ? origins : true, credentials: true }));
 
 app.use('/api', rateLimit({ windowMs: 60_000, max: 600, standardHeaders: true, legacyHeaders: false }));
 
-app.get('/api/health', async (_req, res) => {
+app.get('/api/health', wrapHandler(async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     return res.json({ ok: true, service: 'sankalp-dpr', time: new Date().toISOString() });
   } catch {
     return res.status(503).json({ ok: false, error: 'database unavailable' });
   }
-});
+}));
 
-app.use('/api/auth', authRoutes);
-app.use('/api/state', stateRoutes);
-app.use('/api/letter-numbering', letterRoutes);
+app.use('/api/auth', catchAsync(authRoutes));
+app.use('/api/state', catchAsync(stateRoutes));
+app.use('/api/letter-numbering', catchAsync(letterRoutes));
 
 // The built front end is served from the same origin, so the session cookie
 // needs no cross-site handling.
@@ -54,9 +60,12 @@ if (fs.existsSync(webRoot)) {
 app.use('/api', (_req, res) => res.status(404).json({ error: 'No such endpoint' }));
 
 // eslint-disable-next-line no-unused-vars
-app.use((err, _req, res, _next) => {
-  console.error(err);
-  res.status(500).json({ error: 'Something went wrong' });
+app.use((err, req, res, _next) => {
+  if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'That is too large to save' });
+  if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request could not be read' });
+  console.error(`${req.method} ${req.originalUrl}:`, err);
+  if (res.headersSent) return undefined;
+  return res.status(500).json({ error: 'Something went wrong on the server — try again, and tell the administrator if it keeps happening' });
 });
 
 const server = app.listen(PORT, () => console.log(`sankalp-dpr api on :${PORT}`));

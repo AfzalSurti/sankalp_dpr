@@ -13,6 +13,8 @@ export const router = Router();
 
 const fail = (res, e) => {
   if (e instanceof LetterError) return res.status(e.code).json({ error: e.message });
+  if (e?.code === 'P2025') return res.status(404).json({ error: 'That letter or register no longer exists — reload the page' });
+  if (e?.code === 'P2002') return res.status(409).json({ error: 'That would duplicate a letter already in this register' });
   // eslint-disable-next-line no-console
   console.error(e);
   return res.status(500).json({ error: 'Something went wrong handling that letter' });

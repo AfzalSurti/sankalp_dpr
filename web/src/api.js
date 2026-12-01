@@ -27,10 +27,20 @@ async function request(path, { method = 'GET', body, signal } = {}) {
 
   const text = await res.text();
   let payload = null;
-  try { payload = text ? JSON.parse(text) : null; } catch { payload = { error: text }; }
+  // A proxy in front of the API (nginx) answers with an HTML page, not JSON,
+  // when the API is down or restarting — never show that markup to a person.
+  try { payload = text ? JSON.parse(text) : null; } catch { payload = null; }
 
-  if (!res.ok) throw new ApiError(payload?.error || `Request failed (${res.status})`, res.status, payload);
+  if (!res.ok) throw new ApiError(payload?.error || describeStatus(res.status), res.status, payload);
   return payload;
+}
+
+function describeStatus(status) {
+  if (status === 502 || status === 503 || status === 504) {
+    return 'The server is not responding right now (it may be restarting). Nothing was saved — wait a few seconds and try again.';
+  }
+  if (status === 413) return 'That is too large to save.';
+  return `Request failed (${status})`;
 }
 
 export class ApiError extends Error {
