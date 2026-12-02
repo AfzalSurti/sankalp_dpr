@@ -253,10 +253,15 @@ export async function updateLetter(letterId, input = {}) {
       current: letter,
     }));
   }
+  // A letter with an action always expects a reply; the form's "Needs a reply"
+  // must not undo that, or the action vanishes from the pending lists.
+  const hasAction = category !== 'OUTWARD'
+    && !!(data.actionType !== undefined ? data.actionType : letter.actionType);
   if (input.needsReply !== undefined || input.markReplied !== undefined || categoryChanged) {
     Object.assign(data, resolveReplyFields({
       category,
-      needsReply: input.needsReply !== undefined ? input.needsReply : (data.needsReply ?? letter.needsReply),
+      needsReply: hasAction ? true
+        : (input.needsReply !== undefined ? input.needsReply : (data.needsReply ?? letter.needsReply)),
       repliedAt: letter.repliedAt,
       markReplied: input.markReplied,
     }));

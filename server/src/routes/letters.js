@@ -8,6 +8,7 @@ import {
 } from '../lib/letterService.js';
 import { resolveSubmission, resolveReview, displayStatus } from '../lib/letterRules.js';
 import { nextWholeSerial, nextOutwardSequence } from '../lib/numbering.js';
+import { letterBody, letterPatch, letterInsert } from '../lib/letterSchemas.js';
 
 export const router = Router();
 
@@ -229,34 +230,6 @@ router.delete('/projects/:id', ...admin, async (req, res) => {
 
 /* ---------------- letters ---------------- */
 
-const letterBody = z.object({
-  category: z.enum(['INWARD', 'OUTWARD', 'OTHER']),
-  serialLabel: z.string().trim().optional(),
-  outwardSequence: z.string().trim().nullish(),
-  letterNumber: z.string().trim().optional(),
-  letterDate: z.union([z.string(), z.date(), z.null()]).optional(),
-  sentBy: z.string().optional(),
-  sentTo: z.string().optional(),
-  subject: z.string().optional(),
-  ccTo: z.string().optional(),
-  referredTo: z.string().optional(),
-  referredToUserId: z.string().nullish(),
-  subjectCategory: z.string().optional(),
-  letterLinkUrl: z.string().nullish(),
-  needsReply: z.boolean().nullish(),
-  replyOfSerial: z.string().nullish(),
-  remark: z.string().optional(),
-  actionType: z.enum(['FOLLOW_UP', 'REPLY']).nullish(),
-}).superRefine((v, ctx) => {
-  // rejected here rather than quietly corrected further in
-  if (v.category === 'OUTWARD' && v.needsReply === true) {
-    ctx.addIssue({ code: 'custom', message: 'An outward letter cannot be waiting for a reply' });
-  }
-  if (v.category === 'OUTWARD' && v.actionType) {
-    ctx.addIssue({ code: 'custom', message: 'An outward letter cannot carry an action' });
-  }
-});
-
 router.post('/projects/:id/letters', ...admin, async (req, res) => {
   const parsed = letterBody.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -268,7 +241,7 @@ router.post('/projects/:id/letters', ...admin, async (req, res) => {
 });
 
 router.post('/projects/:id/letters/insert', ...admin, async (req, res) => {
-  const body = z.object({ afterSerial: z.string().trim().min(1) }).and(letterBody.partial()).safeParse(req.body ?? {});
+  const body = letterInsert.safeParse(req.body ?? {});
   if (!body.success) return res.status(400).json({ error: body.error.issues[0].message });
   const { afterSerial, ...rest } = body.data;
   try {
@@ -292,7 +265,7 @@ router.post('/projects/:id/letters/bulk', ...admin, async (req, res) => {
 });
 
 router.patch('/letters/:letterId', ...admin, async (req, res) => {
-  const parsed = letterBody.partial().safeParse(req.body ?? {});
+  const parsed = letterPatch.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
   try {
     const letter = await updateLetter(req.params.letterId, { ...parsed.data, markReplied: req.body?.markReplied });

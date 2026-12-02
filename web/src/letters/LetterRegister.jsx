@@ -462,7 +462,9 @@ function LetterTable({ projectId, onBack }) {
         </div>
       </Panel>
 
-      {editing && (
+      {/* A letter just added is opened by id before the reload brings it into
+          rows; wait for it rather than render the form with no letter. */}
+      {editing && rows.some((r) => r.id === editing) && (
         <EditLetter
           letter={rows.find((r) => r.id === editing)}
           rows={rows}
