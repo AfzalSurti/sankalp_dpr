@@ -7,7 +7,7 @@ import {
   healProject, regenerateNumbers, replanSequences, LetterError,
 } from '../lib/letterService.js';
 import { resolveSubmission, resolveReview, displayStatus } from '../lib/letterRules.js';
-import { nextWholeSerial, nextOutwardSequence } from '../lib/numbering.js';
+import { nextWholeSerial, nextOutwardSequence, outwardSequencesOf } from '../lib/numbering.js';
 import { letterBody, letterPatch, letterInsert } from '../lib/letterSchemas.js';
 
 export const router = Router();
@@ -88,7 +88,7 @@ router.get('/projects/:id', ...admin, async (req, res) => {
     letters: project.letters.map(withStatus),
     next: {
       serial: nextWholeSerial(project.letters.map((l) => l.serialLabel)),
-      outwardSequence: nextOutwardSequence(project.letters.filter((l) => l.outwardSequence).map((l) => l.outwardSequence)),
+      outwardSequence: nextOutwardSequence(outwardSequencesOf(project.letters, project.outwardFormat)),
     },
   });
 });

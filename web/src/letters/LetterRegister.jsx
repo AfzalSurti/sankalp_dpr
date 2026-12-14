@@ -565,7 +565,7 @@ function EditLetter({ letter, rows, employees, suggest, onClose, onSaved, onDele
         <Fld label="Letter Date" w={160}>
           <input type="date" value={f.letterDate} onChange={(e) => set('letterDate')(e.target.value)} style={inputStyle} />
         </Fld>
-        <Fld label="Letter Number" hint={outward ? 'Built automatically — type here only to override it.' : 'The sender’s own reference.'}>
+        <Fld label="Letter Number" hint={outward ? 'Filled in automatically — change it if you need to. The next outward number follows what you save.' : 'The sender’s own reference.'}>
           <input
             value={f.letterNumber} onChange={(e) => set('letterNumber')(e.target.value)}
             placeholder={outward ? 'Auto on save' : ''} style={inputStyle}

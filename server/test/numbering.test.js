@@ -6,6 +6,7 @@ import {
   nextOutwardSequence, nextInsertOutwardSequence, formatOutwardSequence,
   planOutwardSequences, buildLetterNumber, deriveOutwardSequence,
   sortOrderBetween, financialYear, parseSerialList, formatSerialList,
+  readOutwardSequence, outwardSequencesOf,
 } from '../src/lib/numbering.js';
 
 test('parseSerial accepts a whole number and a letter suffix', () => {
@@ -167,4 +168,28 @@ test('a reply list reads one serial or several, and drops repeats', () => {
   assert.deepEqual(parseSerialList(null), []);
   assert.equal(formatSerialList('3,12,3'), '3, 12');
   assert.equal(formatSerialList(' , '), null);
+});
+
+test('readOutwardSequence reads our own numbers and ignores other references', () => {
+  assert.equal(readOutwardSequence('396/GSPM2301R/275/120'), '120');
+  assert.equal(readOutwardSequence('376/VDR/02/07a'), '07a');
+  assert.equal(readOutwardSequence('421/GSIR2507R /8/2'), '02');
+  assert.equal(readOutwardSequence('GDR/GSIR2305R/DPR/23-24/376/5/4'), '04');
+  for (const other of ['PB/4345/2025', 'CB/808/2026', 'TECH/PMC/107/Pt/2023-24/1996', 'GDR/OLD/99', '', null]) {
+    assert.equal(readOutwardSequence(other), null, String(other));
+  }
+});
+
+test('readOutwardSequence follows a register with its own format', () => {
+  assert.equal(readOutwardSequence('422/X/26-27/65-136', '{projectNumber}/{projectCode}/{fy}/{sequence}-{serial}'), '65');
+  assert.equal(readOutwardSequence('422/GSIR2509R/65/136', '{projectNumber}/{projectCode}/{sequence}/{serial}'), '65');
+});
+
+test('next outward follows the number on the letter, not a stale stored count', () => {
+  const letters = [
+    { category: 'OUTWARD', letterNumber: '396/GSPM2301R/274/119', outwardSequence: '118' },
+    { category: 'OTHER', letterNumber: 'TECH/PMC/107/Pt/2023-24/1996', outwardSequence: null },
+    { category: 'OUTWARD', letterNumber: '396/GSPM2301R/275/120', outwardSequence: '119' },
+  ];
+  assert.equal(nextOutwardSequence(outwardSequencesOf(letters)), '121');
 });

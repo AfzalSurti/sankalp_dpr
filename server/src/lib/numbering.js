@@ -238,6 +238,53 @@ export function deriveOutwardSequence(letterNumber) {
   return null;
 }
 
+const PROJECT_CODE_RE = /^[a-z]{2,}\d{2,}[a-z]*$/i;
+
+/**
+ * The sequence in a number written in this office's own format, or null.
+ *
+ * Stricter than deriveOutwardSequence, because the counter carries on from the
+ * answer: an outward letter filed under somebody else's reference, such as
+ * PB/4345/2025, must not send the counter to 2026.
+ */
+export function readOutwardSequence(letterNumber, outwardFormat = '') {
+  const number = String(letterNumber ?? '').trim();
+  const template = String(outwardFormat || '').trim();
+  if (template.includes('{sequence}')) {
+    const fields = { serial: '\\d+[a-z]*', sequence: '(\\d+[a-z]*)', fy: '[\\d-]*' };
+    const pattern = template.split(/(\{\w+\})/).map((part) => {
+      const field = /^\{(\w+)\}$/.exec(part);
+      return field ? (fields[field[1]] ?? '.+?') : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }).join('');
+    const m = new RegExp(`^${pattern}$`, 'i').exec(number);
+    if (m) return formatOutwardSequence(m[1]);
+  }
+
+  // {projectNumber}/{projectCode}/{serial}/{sequence}, or the older house style
+  // that ends the same way with the project code somewhere before it
+  const parts = number.split('/').map((s) => s.trim());
+  if (parts.length < 4 || !parseSerial(parts.at(-1)) || !parseSerial(parts.at(-2))) return null;
+  const ours = (parts.length === 4 && /^\d+$/.test(parts[0]))
+    || parts.slice(0, -2).some((s) => PROJECT_CODE_RE.test(s));
+  return ours ? formatOutwardSequence(parts.at(-1)) : null;
+}
+
+/**
+ * The sequence an outward letter really holds. The number on the letter is the
+ * fact; the stored sequence is used only when the number does not show one.
+ */
+export function outwardSequenceOf(letter, outwardFormat = '') {
+  return readOutwardSequence(letter.letterNumber, outwardFormat) ?? letter.outwardSequence ?? null;
+}
+
+/** Every outward sequence in use in a register, for the next-number functions. */
+export function outwardSequencesOf(letters, outwardFormat = '') {
+  return (letters || [])
+    .filter((l) => l.category === 'OUTWARD')
+    .map((l) => outwardSequenceOf(l, outwardFormat))
+    .filter(Boolean);
+}
+
 /**
  * A sortOrder that lands strictly between two rows, so an inserted letter sits
  * where it belongs without touching any other row. With no row after it, it

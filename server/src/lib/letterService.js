@@ -2,7 +2,8 @@ import { prisma } from '../db.js';
 import {
   buildLetterNumber, nextWholeSerial, nextInsertSerial, nextOutwardSequence,
   nextInsertOutwardSequence, formatOutwardSequence, parseSerial, compareSerials,
-  deriveOutwardSequence, sortOrderBetween, planOutwardSequences, formatSerialList,
+  readOutwardSequence, outwardSequenceOf, outwardSequencesOf,
+  sortOrderBetween, planOutwardSequences, formatSerialList,
 } from './numbering.js';
 import { healReplyLinks, resolveReplyFields, resolveActionFields, parseLetterDate } from './letterRules.js';
 
@@ -32,12 +33,12 @@ export async function healProject(letterProjectId) {
 }
 
 /** Every serial already used in this register, for the next-number functions. */
-async function registerState(letterProjectId) {
+async function registerState(letterProjectId, outwardFormat = '') {
   const letters = await lettersOf(letterProjectId);
   return {
     letters,
     serials: letters.map((l) => l.serialLabel),
-    sequences: letters.filter((l) => l.category === 'OUTWARD' && l.outwardSequence).map((l) => l.outwardSequence),
+    sequences: outwardSequencesOf(letters, outwardFormat),
   };
 }
 
@@ -73,7 +74,9 @@ export async function addLetter(letterProjectId, input = {}, opts = {}) {
   const category = input.category;
   if (!['INWARD', 'OUTWARD', 'OTHER'].includes(category)) throw bad('Category must be Inward, Outward or Other');
 
-  const { letters, serials, sequences } = await registerState(letterProjectId);
+  const { letters, serials, sequences } = await registerState(letterProjectId, project.outwardFormat);
+  // a number typed or imported already says which outward letter this is
+  const typedSequence = category === 'OUTWARD' ? readOutwardSequence(input.letterNumber, project.outwardFormat) : null;
 
   // --- where it sits, and what it is called -------------------------------
   let serialLabel;
@@ -90,7 +93,9 @@ export async function addLetter(letterProjectId, input = {}, opts = {}) {
     if (category === 'OUTWARD') {
       outwardSequence = input.outwardSequence
         ? formatOutwardSequence(String(input.outwardSequence).trim())
-        : nextInsertOutwardSequence(sequences, anchor.outwardSequence ?? nextOutwardSequence(sequences));
+        : (typedSequence ?? nextInsertOutwardSequence(
+          sequences, outwardSequenceOf(anchor, project.outwardFormat) ?? nextOutwardSequence(sequences),
+        ));
     }
   } else {
     serialLabel = input.serialLabel ? String(input.serialLabel).trim() : nextWholeSerial(serials);
@@ -99,7 +104,7 @@ export async function addLetter(letterProjectId, input = {}, opts = {}) {
     if (category === 'OUTWARD') {
       outwardSequence = input.outwardSequence
         ? formatOutwardSequence(String(input.outwardSequence).trim())
-        : nextOutwardSequence(sequences);
+        : (typedSequence ?? nextOutwardSequence(sequences));
     }
   }
 
@@ -207,7 +212,8 @@ export async function updateLetter(letterId, input = {}) {
 
   // --- the outward sequence and the number --------------------------------
   const serialLabel = data.serialLabel ?? letter.serialLabel;
-  let outwardSequence = letter.outwardSequence;
+  let outwardSequence = letter.category === 'OUTWARD'
+    ? outwardSequenceOf(letter, project.outwardFormat) : letter.outwardSequence;
 
   if (category !== 'OUTWARD') {
     outwardSequence = null;
@@ -215,9 +221,9 @@ export async function updateLetter(letterId, input = {}) {
   } else if (input.outwardSequence !== undefined && input.outwardSequence !== null) {
     outwardSequence = formatOutwardSequence(String(input.outwardSequence).trim());
     data.outwardSequence = outwardSequence;
-  } else if (!letter.outwardSequence) {
+  } else if (!outwardSequence) {
     // it has just become an outward letter and needs a place in that counter
-    const { sequences } = await registerState(letter.letterProjectId);
+    const { sequences } = await registerState(letter.letterProjectId, project.outwardFormat);
     outwardSequence = nextOutwardSequence(sequences);
     data.outwardSequence = outwardSequence;
   }
@@ -231,7 +237,7 @@ export async function updateLetter(letterId, input = {}) {
     if (category === 'OUTWARD') {
       // carry the counter on from the number that was typed, so the next
       // auto-number does not repeat it
-      const derived = deriveOutwardSequence(manual);
+      const derived = readOutwardSequence(manual, project.outwardFormat);
       if (derived) { outwardSequence = derived; data.outwardSequence = derived; }
     }
   } else if (manual === '' || categoryChanged || data.serialLabel || data.outwardSequence !== undefined) {
@@ -243,6 +249,7 @@ export async function updateLetter(letterId, input = {}) {
     });
     await assertNumberFree(letter.letterProjectId, rebuilt, letter.id);
     data.letterNumber = rebuilt;
+    if (category === 'OUTWARD') data.outwardSequence = outwardSequence;
   }
 
   // --- reply and action ----------------------------------------------------
