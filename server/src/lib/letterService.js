@@ -2,7 +2,7 @@ import { prisma } from '../db.js';
 import {
   buildLetterNumber, nextWholeSerial, nextInsertSerial, nextOutwardSequence,
   nextInsertOutwardSequence, formatOutwardSequence, parseSerial, compareSerials,
-  deriveOutwardSequence, sortOrderBetween, planOutwardSequences,
+  deriveOutwardSequence, sortOrderBetween, planOutwardSequences, formatSerialList,
 } from './numbering.js';
 import { healReplyLinks, resolveReplyFields, resolveActionFields, parseLetterDate } from './letterRules.js';
 
@@ -146,7 +146,7 @@ export async function addLetter(letterProjectId, input = {}, opts = {}) {
       outwardSequence,
       remark: String(input.remark ?? '').trim(),
       employeeRemark: String(input.employeeRemark ?? '').trim(),
-      replyOfSerial: input.replyOfSerial ? String(input.replyOfSerial).trim() : null,
+      replyOfSerial: formatSerialList(input.replyOfSerial),
       ...reply,
       ...action,
       ...(input.repliedAt ? { repliedAt: parseLetterDate(input.repliedAt) ?? null } : {}),
@@ -267,7 +267,7 @@ export async function updateLetter(letterId, input = {}) {
     }));
   }
   if (input.replyOfSerial !== undefined) {
-    data.replyOfSerial = input.replyOfSerial ? String(input.replyOfSerial).trim() : null;
+    data.replyOfSerial = formatSerialList(input.replyOfSerial);
   }
   if (input.actionStatus !== undefined && (data.actionType ?? letter.actionType)) {
     data.actionStatus = input.actionStatus;

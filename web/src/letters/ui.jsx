@@ -136,6 +136,103 @@ export function Suggest({ value, onChange, options = [], placeholder, style }) {
   );
 }
 
+/** "3, 12, 45a" as a list — the same reading the server gives it. */
+export const parseSerialList = (v) => String(v ?? '').split(/[,;&\s]+/).filter(Boolean);
+
+/**
+ * Pick any number of letters from the register. The value is the stored text,
+ * "3, 12, 45a". The list stays open while ticking, and what is picked shows as
+ * chips that can be taken off one by one.
+ */
+export function LetterPicker({ value, onChange, rows }) {
+  const [open, setOpen] = React.useState(false);
+  const [up, setUp] = React.useState(false);
+  const [q, setQ] = React.useState('');
+  const box = React.useRef(null);
+  const panel = React.useRef(null);
+  const picked = parseSerialList(value);
+  const has = (s) => picked.some((p) => p.toLowerCase() === s.toLowerCase());
+  const toggle = (s) => onChange(
+    (has(s) ? picked.filter((p) => p.toLowerCase() !== s.toLowerCase()) : [...picked, s]).join(', '),
+  );
+
+  const openOrClose = () => {
+    if (!open) {
+      // the field sits low in the form, so the list opens upwards when it must
+      const at = box.current.getBoundingClientRect();
+      setUp(window.innerHeight - at.bottom < 330 && at.top > 330);
+      setQ('');
+    }
+    setOpen(!open);
+  };
+
+  React.useEffect(() => {
+    if (!open) return undefined;
+    panel.current?.scrollIntoView({ block: 'nearest' });
+    const away = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [open]);
+
+  const find = q.trim().toLowerCase();
+  const shown = !find ? rows : rows.filter((r) => (
+    `${r.serialLabel} ${r.subject ?? ''} ${r.letterNumber ?? ''}`.toLowerCase().includes(find)
+  ));
+
+  return (
+    <div
+      ref={box} style={{ position: 'relative' }}
+      onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); } }}
+    >
+      <div style={{ ...inputStyle, display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center', padding: '4px 6px', minHeight: 32 }}>
+        {picked.map((s) => (
+          <span key={s} style={{ display: 'inline-flex', alignItems: 'center', background: t.deepSoft, color: t.deep, borderRadius: 3, fontSize: 12, fontWeight: 600 }}>
+            <span style={{ padding: '2px 0 2px 7px' }}>{s}</span>
+            <button
+              type="button" aria-label={`Remove ${s}`} onClick={() => toggle(s)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.deep, padding: '2px 7px', fontSize: 11 }}
+            >✕</button>
+          </span>
+        ))}
+        <button
+          type="button" aria-expanded={open} onClick={openOrClose}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.ink2, font: `12.5px ${t.font}`, padding: '3px', flex: 1, textAlign: 'left', whiteSpace: 'nowrap' }}
+        >{picked.length ? 'Add more ▾' : 'Select letters ▾'}</button>
+      </div>
+
+      {open && (
+        <div ref={panel} style={{
+          position: 'absolute', [up ? 'bottom' : 'top']: 'calc(100% + 4px)', left: 0, zIndex: 5, width: 420, maxWidth: 'calc(100vw - 84px)',
+          background: '#fff', border: `1px solid ${t.rule}`, borderRadius: 4, boxShadow: '0 10px 28px rgba(0,0,0,.2)',
+          boxSizing: 'border-box', padding: 8,
+        }}>
+          <input
+            autoFocus value={q} onChange={(e) => setQ(e.target.value)}
+            aria-label="Search letters" placeholder="Search Sr., subject or letter number" style={inputStyle}
+          />
+          <div style={{ height: 220, overflowY: 'auto', margin: '6px 0' }}>
+            {shown.map((r) => (
+              <label key={r.id} style={{
+                display: 'flex', gap: 8, alignItems: 'flex-start', padding: '5px 6px', fontSize: 12.5, cursor: 'pointer',
+                borderRadius: 3, background: has(r.serialLabel) ? t.deepSoft : undefined,
+              }}>
+                <input type="checkbox" checked={has(r.serialLabel)} onChange={() => toggle(r.serialLabel)} style={{ margin: '2px 0 0' }} />
+                <strong style={{ minWidth: 30 }}>{r.serialLabel}</strong>
+                <span style={{ color: t.ink2, minWidth: 0, overflowWrap: 'anywhere' }}>{r.subject || r.letterNumber}</span>
+              </label>
+            ))}
+            {!shown.length && <div style={{ padding: 8, fontSize: 12.5, color: t.ink3 }}>No letter matches that.</div>}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', fontSize: 12, color: t.ink3 }}>
+            {picked.length} selected
+            <button type="button" style={{ ...btn, marginLeft: 'auto' }} onClick={() => setOpen(false)}>Done</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const fmtDate = (iso) => {
   if (!iso) return '';
   const d = new Date(iso);

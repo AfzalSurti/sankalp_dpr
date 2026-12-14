@@ -1,3 +1,5 @@
+import { parseSerialList } from './numbering.js';
+
 /**
  * The rules a letter obeys, kept free of the database so they can be tested on
  * plain objects. Each function takes the current row and returns the fields to
@@ -77,7 +79,7 @@ export function resolveReview({ letter, approve, now = new Date() }) {
 /**
  * Reply links heal themselves.
  *
- * `replyOfSerial` is the fact; the reply flags are a summary of it, and a
+ * `replyOfSerial` is the fact (one serial, or several: "3, 12"); the reply flags are a summary of it, and a
  * summary drifts — a letter gets deleted, a link is repointed, a row is
  * imported with the flags already wrong. So the flags are recomputed from the
  * links rather than trusted: a letter that something points at is replied to,
@@ -88,8 +90,7 @@ export function resolveReview({ letter, approve, now = new Date() }) {
 export function healReplyLinks(letters, now = new Date()) {
   const pointedAt = new Set();
   for (const l of letters) {
-    const target = String(l.replyOfSerial ?? '').trim();
-    if (target) pointedAt.add(target.toLowerCase());
+    for (const target of parseSerialList(l.replyOfSerial)) pointedAt.add(target.toLowerCase());
   }
 
   const changes = [];

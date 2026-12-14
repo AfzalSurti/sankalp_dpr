@@ -143,7 +143,8 @@ reference, typed in as received.
 **Deleting a letter renumbers nothing.** The gap stays, exactly as it would in a
 paper register.
 
-`replyOfSerial` is the fact, and the reply flags are a summary of it. The summary
+`replyOfSerial` is the fact — one serial, or several as `3, 12, 45a` when a letter
+answers more than one — and the reply flags are a summary of it. The summary
 drifts — a letter is deleted, a link repointed, a row imported with the flags
 already wrong — so it is recomputed from the links on read as well as on write.
 

@@ -160,3 +160,14 @@ test('a date typed as dd/mm/yyyy still reads as that day in India', () => {
   const inIndia = new Date(d.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
   assert.equal(inIndia, '2026-04-01');
 });
+
+test('one reply closes every letter it lists, and dropping one reopens only that one', () => {
+  const inward = (id, serialLabel) => ({ id, category: 'INWARD', serialLabel, needsReply: true, repliedAt: null, actionType: null, actionStatus: null, employeeRemark: '', replyOfSerial: null });
+  const reply = { id: 'r', category: 'OUTWARD', serialLabel: '20', needsReply: null, repliedAt: null, actionType: null, actionStatus: null, replyOfSerial: '3, 12a' };
+  const closed = healReplyLinks([inward('a', '3'), inward('b', '12A'), inward('c', '1'), reply], NOW);
+  assert.deepEqual(closed.map((c) => c.id), ['a', 'b'], 'and not 1 or 12 by partial match');
+
+  const answered = [inward('a', '3'), inward('b', '12a')].map((l) => ({ ...l, repliedAt: NOW }));
+  const after = healReplyLinks([...answered, { ...reply, replyOfSerial: '3' }], NOW);
+  assert.deepEqual(after.map((c) => [c.id, c.repliedAt]), [['b', null]]);
+});

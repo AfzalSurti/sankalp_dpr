@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { letters as api } from '../api.js';
 import {
   t, inputStyle, sm, btn, btnPrimary, th, Panel, Pill, StatusPill, Modal, Fld,
-  ConfirmButton, Suggest, Banner, fmtDate, toDateInput, toCsv, parseCsv, download,
+  ConfirmButton, Suggest, LetterPicker, Banner, fmtDate, toDateInput, toCsv, parseCsv, download,
 } from './ui.jsx';
 
 const CATEGORIES = ['INWARD', 'OUTWARD', 'OTHER'];
@@ -610,13 +610,8 @@ function EditLetter({ letter, rows, employees, suggest, onClose, onSaved, onDele
         </Fld>
       </div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <Fld label="Reply Letter of (Sr.)" w={190} hint="Closes the letter it points at.">
-          <select value={f.replyOfSerial} onChange={(e) => set('replyOfSerial')(e.target.value)} style={inputStyle}>
-            <option value="">—</option>
-            {rows.filter((r) => r.id !== letter.id).map((r) => (
-              <option key={r.id} value={r.serialLabel}>{r.serialLabel} · {r.subject?.slice(0, 40) || r.letterNumber}</option>
-            ))}
-          </select>
+        <Fld label="Reply Letter of (Sr.)" w={240} hint="Pick one or more. Closes every letter it points at.">
+          <LetterPicker value={f.replyOfSerial} onChange={set('replyOfSerial')} rows={rows.filter((r) => r.id !== letter.id)} />
         </Fld>
         <Fld label="Letter link"><input value={f.letterLinkUrl} onChange={(e) => set('letterLinkUrl')(e.target.value)} placeholder="https://…" style={inputStyle} /></Fld>
       </div>
@@ -734,11 +729,8 @@ function AddOldLetter({ projectId, rows, employees, next, onClose, onSaved }) {
               </select>
             </Fld>
           )}
-          <Fld label="Reply Letter of (Sr.)" w={170}>
-            <select value={f.replyOfSerial} onChange={set('replyOfSerial')} style={inputStyle}>
-              <option value="">—</option>
-              {rows.map((r) => <option key={r.id} value={r.serialLabel}>{r.serialLabel}</option>)}
-            </select>
+          <Fld label="Reply Letter of (Sr.)" w={240} hint="Pick one or more.">
+            <LetterPicker value={f.replyOfSerial} onChange={(v) => setF((x) => ({ ...x, replyOfSerial: v }))} rows={rows} />
           </Fld>
         </div>
       )}

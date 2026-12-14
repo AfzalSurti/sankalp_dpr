@@ -5,7 +5,7 @@ import {
   nextWholeSerial, nextInsertSerial, formatSerialForLetter,
   nextOutwardSequence, nextInsertOutwardSequence, formatOutwardSequence,
   planOutwardSequences, buildLetterNumber, deriveOutwardSequence,
-  sortOrderBetween, financialYear,
+  sortOrderBetween, financialYear, parseSerialList, formatSerialList,
 } from '../src/lib/numbering.js';
 
 test('parseSerial accepts a whole number and a letter suffix', () => {
@@ -159,4 +159,12 @@ test('deleting a letter leaves a permanent gap — nothing renumbers', () => {
   const after = ['1', '2', '4', '5'];           // 3 was deleted
   assert.equal(nextWholeSerial(after), '6');     // carries on past the highest
   assert.equal(nextInsertSerial(after, '2'), '2a'); // the gap is not reused
+});
+
+test('a reply list reads one serial or several, and drops repeats', () => {
+  assert.deepEqual(parseSerialList('3'), ['3']);
+  assert.deepEqual(parseSerialList(' 3,12 ; 45a & 12, 45A '), ['3', '12', '45a']);
+  assert.deepEqual(parseSerialList(null), []);
+  assert.equal(formatSerialList('3,12,3'), '3, 12');
+  assert.equal(formatSerialList(' , '), null);
 });

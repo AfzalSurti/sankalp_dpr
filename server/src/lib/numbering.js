@@ -106,6 +106,23 @@ export function formatSerialForLetter(serial) {
   return String(p.num).padStart(2, '0');
 }
 
+/**
+ * One letter can answer several, so `replyOfSerial` holds a list: "3, 12, 45a".
+ * A single serial is simply a list of one. Repeats are dropped.
+ */
+export function parseSerialList(value) {
+  const seen = new Set();
+  return String(value ?? '').split(/[,;&\s]+/).filter((s) => {
+    const key = s.toLowerCase();
+    if (!s || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** The same list as it is stored, or null when it names nothing. */
+export const formatSerialList = (value) => parseSerialList(value).join(', ') || null;
+
 /* ---------------- outward sequence ---------------- */
 
 export function nextOutwardSequence(existingSequences) {
