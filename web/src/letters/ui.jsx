@@ -218,7 +218,10 @@ export function LetterPicker({ value, onChange, rows }) {
               }}>
                 <input type="checkbox" checked={has(r.serialLabel)} onChange={() => toggle(r.serialLabel)} style={{ margin: '2px 0 0' }} />
                 <strong style={{ minWidth: 30 }}>{r.serialLabel}</strong>
-                <span style={{ color: t.ink2, minWidth: 0, overflowWrap: 'anywhere' }}>{r.subject || r.letterNumber}</span>
+                <span style={{ color: t.ink2, minWidth: 0, overflowWrap: 'anywhere' }}>
+                  {r.letterNumber && <span style={{ display: 'block', color: t.deep, fontWeight: 600 }}>{r.letterNumber}</span>}
+                  {r.subject}
+                </span>
               </label>
             ))}
             {!shown.length && <div style={{ padding: 8, fontSize: 12.5, color: t.ink3 }}>No letter matches that.</div>}
