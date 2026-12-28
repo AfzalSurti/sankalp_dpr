@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import LetterRegister from "../letters/LetterRegister.jsx";
 import MyLetters from "../letters/MyLetters.jsx";
+import PendingLetters from "../letters/PendingLetters.jsx";
 
 /* ============================================================
    DPR Control v3
@@ -3154,6 +3155,7 @@ function Main({ account, onSignOut }) {
   const [activeProject, setActiveProject] = useState(null);
   const [openStage, setOpenStage] = useState(null);
   const [alertOpen, setAlertOpen] = useState(false);
+  const [letterFocus, setLetterFocus] = useState(null);
   const first = useRef(true);
 
   useEffect(() => {
@@ -3522,6 +3524,7 @@ function Main({ account, onSignOut }) {
       </div>
 
       <div style={{ padding: "18px 22px 60px", maxWidth: 1500, margin: "0 auto" }}>
+        {view === "dashboard" && !isEmp && <PendingLetters onOpen={(f) => { setLetterFocus(f); setView("letters"); }} />}
         {view === "dashboard" && <Dashboard stages={lib.stages} bills={bills} rabills={rabills} running={allTasks.filter((r) => r.status === "In progress")} projects={active} legacyList={legacyList} countsFor={countsFor} overdue={overdue} soon={soon} onOpen={(p) => { setActiveProject(p.id); setView("project"); }} />}
         {view === "project" && <ProjectView {...{ lib, parents, kids, projects: active, setProjects, bills, activeProject, setActiveProject, openStage, setOpenStage, ax, setAx, team: sortedTeam, countsFor }} />}
         {view === "tasks" && <TaskBoard rows={allTasks} team={sortedTeam} projects={active} setAx={setAx} />}
@@ -3534,7 +3537,7 @@ function Main({ account, onSignOut }) {
         {view === "mytasks" && <TaskBoard rows={allTasks.filter((r) => r.owner === user.name)} team={sortedTeam} projects={active} setAx={setAx} />}
         {view === "me" && <MyProfile me={user.name} profiles={profiles} setProfiles={setProfiles} tasks={allTasks} />}
         {view === "expenses" && <Expenses me={user.name} isEmp={isEmp} projects={live} meetings={meetings} expenses={expenses} setExpenses={setExpenses} />}
-        {view === "letters" && <LetterRegister />}
+        {view === "letters" && <LetterRegister focus={letterFocus} onFocusUsed={() => setLetterFocus(null)} />}
         {view === "myletters" && <MyLetters />}
         {view === "setup" && <Setup {...{ projects, setProjects, team, setTeam, former, profiles, setProfiles, renamePerson, retirePerson, restorePerson, lib, setLib, tasks: allTasks, onClearSeed, onImport: (d) => { if (d.lib) setLib(d.lib); if (d.projects) setProjects(d.projects); if (d.team) setTeam(d.team); if (d.assign) setAssign(d.assign); if (d.bills) setBills(d.bills); if (d.mpr) setMpr(d.mpr); if (d.former) setFormer(d.former); if (d.rabills) setRabills(d.rabills); if (d.meetings) setMeetings(d.meetings); if (d.profiles) setProfiles(d.profiles); if (d.expenses) setExpenses(d.expenses); if (d.letters) setLetters(d.letters); } }} />}
       </div>

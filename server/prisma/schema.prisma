@@ -153,6 +153,8 @@ model LetterEntry {
   outwardSequence  String?
   needsReply       Boolean?
   repliedAt        DateTime?
+  // when it was put to someone for a reply; the reply deadline runs from here
+  awaitingSince    DateTime?
   replyOfSerial    String?
   remark           String              @default("")
   actionType       LetterActionType?

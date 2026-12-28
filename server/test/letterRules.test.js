@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   resolveReplyFields, resolveActionFields, resolveSubmission, resolveReview,
-  healReplyLinks, displayStatus, parseLetterDate,
+  healReplyLinks, displayStatus, parseLetterDate, replyDeadline, restartsReplyClock,
 } from '../src/lib/letterRules.js';
 
 const NOW = new Date('2026-11-30T12:00:00Z');
@@ -170,4 +170,30 @@ test('one reply closes every letter it lists, and dropping one reopens only that
   const answered = [inward('a', '3'), inward('b', '12a')].map((l) => ({ ...l, repliedAt: NOW }));
   const after = healReplyLinks([...answered, { ...reply, replyOfSerial: '3' }], NOW);
   assert.deepEqual(after.map((c) => [c.id, c.repliedAt]), [['b', null]]);
+});
+
+test('a waiting letter counts down seven days, then goes late', () => {
+  const l = { category: 'INWARD', needsReply: true, repliedAt: null, awaitingSince: new Date('2026-12-21T06:00:00Z') };
+  const left = (iso) => replyDeadline(l, new Date(iso)).daysLeft;
+  assert.equal(left('2026-12-21T10:00:00Z'), 7);
+  assert.equal(left('2026-12-26T10:00:00Z'), 2);
+  assert.equal(left('2026-12-28T10:00:00Z'), 0);
+  assert.equal(left('2026-12-28T19:00:00Z'), -1, 'the day turns at midnight in India');
+  assert.equal(replyDeadline(l, NOW).dueOn.slice(0, 10), '2026-12-28');
+});
+
+test('the deadline falls back to the letter date, and goes once answered', () => {
+  const l = { category: 'INWARD', needsReply: true, repliedAt: null, letterDate: new Date('2026-11-28T12:00:00Z') };
+  assert.equal(replyDeadline(l, NOW).daysLeft, 5);
+  assert.equal(replyDeadline({ ...l, repliedAt: NOW }, NOW), null);
+  assert.equal(replyDeadline({ category: 'OUTWARD', letterDate: NOW }, NOW), null);
+});
+
+test('the clock restarts for a new person or action, not for a correction', () => {
+  const l = { category: 'INWARD', needsReply: true, repliedAt: null, referredTo: 'Aum', referredToUserId: 'u1', actionType: 'REPLY', actionStatus: 'PENDING' };
+  assert.equal(restartsReplyClock({ ...l, needsReply: null, actionType: null, actionStatus: null }, l), true);
+  assert.equal(restartsReplyClock(l, { ...l, subject: 'corrected' }), false);
+  assert.equal(restartsReplyClock(l, { ...l, referredTo: 'Outside Person', referredToUserId: null }), true);
+  assert.equal(restartsReplyClock(l, { ...l, actionType: 'FOLLOW_UP' }), true);
+  assert.equal(restartsReplyClock(l, { ...l, repliedAt: NOW, actionStatus: 'CLOSE' }), false);
 });

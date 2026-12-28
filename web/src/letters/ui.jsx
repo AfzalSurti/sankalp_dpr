@@ -136,6 +136,63 @@ export function Suggest({ value, onChange, options = [], placeholder, style }) {
   );
 }
 
+/**
+ * Who a letter is referred to: somebody with an account, or a name typed under
+ * "Other…". A typed name is offered again once a letter has been saved with it.
+ */
+export function ReferredPicker({ userId, name, employees, others = [], onChange }) {
+  const [typing, setTyping] = React.useState(false);
+  const known = employees.some((e) => e.id === userId);
+  const names = !userId && name && !typing && !others.includes(name) ? [name, ...others] : others;
+
+  const pick = (v) => {
+    setTyping(v === 'other');
+    if (v.startsWith('u:')) onChange({ userId: v.slice(2), name: '' });
+    else onChange({ userId: '', name: v.startsWith('n:') ? v.slice(2) : '' });
+  };
+  // typing the name of somebody who has an account means that person
+  const settle = () => {
+    const typed = name.trim().toLowerCase();
+    const match = typed && employees.find((e) => e.name.trim().toLowerCase() === typed);
+    if (match) { setTyping(false); onChange({ userId: match.id, name: '' }); }
+  };
+
+  return (
+    <>
+      <select value={typing ? 'other' : userId ? `u:${userId}` : name ? `n:${name}` : ''} onChange={(e) => pick(e.target.value)} style={inputStyle}>
+        <option value="">— nobody</option>
+        {userId && !known && <option value={`u:${userId}`}>{name || 'Former employee'}</option>}
+        {employees.map((e) => <option key={e.id} value={`u:${e.id}`}>{e.name}</option>)}
+        {!!names.length && (
+          <optgroup label="Others">
+            {names.map((n) => <option key={n} value={`n:${n}`}>{n}</option>)}
+          </optgroup>
+        )}
+        <option value="other">Other — type a name…</option>
+      </select>
+      {typing && (
+        <input
+          autoFocus value={name} onChange={(e) => onChange({ userId: '', name: e.target.value })} onBlur={settle}
+          aria-label="Name of the person" placeholder="Type the name" style={{ ...inputStyle, marginTop: 6 }}
+        />
+      )}
+    </>
+  );
+}
+
+/** How long is left to answer a letter, or how late it is. */
+export function DeadlinePill({ deadline }) {
+  if (!deadline) return null;
+  const n = deadline.daysLeft;
+  const days = (x) => `${x} day${x === 1 ? '' : 's'}`;
+  const title = `Reply due by ${fmtDate(deadline.dueOn)}`;
+  if (n < 0) return <Pill fg="#fff" bg={t.red} title={title}>Reply overdue by {days(-n)}</Pill>;
+  if (n === 0) return <Pill fg={t.red} bg={t.redSoft} title={title}>Last day to reply</Pill>;
+  return n <= 2
+    ? <Pill fg={t.red} bg={t.redSoft} title={title}>{days(n)} remaining</Pill>
+    : <Pill fg={t.amber} bg={t.amberSoft} title={title}>{days(n)} remaining</Pill>;
+}
+
 /** "3, 12, 45a" as a list — the same reading the server gives it. */
 export const parseSerialList = (v) => String(v ?? '').split(/[,;&\s]+/).filter(Boolean);
 

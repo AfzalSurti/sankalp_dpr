@@ -124,6 +124,44 @@ export function healReplyLinks(letters, now = new Date()) {
   return changes;
 }
 
+/** Days allowed to answer a letter once it has been put to someone. */
+export const REPLY_DAYS = 7;
+
+/** Is this letter still waiting for a reply or an action? */
+export function isAwaiting(letter) {
+  if (letter.category === 'OUTWARD') return false;
+  return letter.actionStatus === 'PENDING' || (letter.needsReply === true && !letter.repliedAt);
+}
+
+/**
+ * Does an edit start the reply clock again? It does when the letter begins to
+ * wait, when it goes to a different person, or when the action on it changes.
+ * Correcting a subject or a date does not buy anybody more time.
+ */
+export function restartsReplyClock(before, after) {
+  if (!isAwaiting(after)) return false;
+  if (!isAwaiting(before)) return true;
+  if ((before.actionType ?? null) !== (after.actionType ?? null)) return true;
+  const who = (l) => l.referredToUserId || String(l.referredTo ?? '').trim().toLowerCase();
+  return !!who(after) && who(after) !== who(before);
+}
+
+const DAY = 24 * 3600 * 1000;
+// days are counted as the office's calendar has them, not as UTC does
+const indianDay = (d) => Math.floor((new Date(d).getTime() + 5.5 * 3600 * 1000) / DAY);
+
+/**
+ * Where a waiting letter stands against its deadline; null when it is not
+ * waiting. daysLeft is 0 on the last day and negative once it is late.
+ */
+export function replyDeadline(letter, now = new Date()) {
+  if (!isAwaiting(letter)) return null;
+  const since = letter.awaitingSince ?? letter.letterDate ?? letter.createdAt;
+  if (!since) return null;
+  const last = indianDay(since) + REPLY_DAYS;
+  return { dueOn: new Date(last * DAY).toISOString(), daysLeft: last - indianDay(now) };
+}
+
 /** The one-line status a register row shows. */
 export function displayStatus(letter) {
   if (letter.category === 'OUTWARD') return { label: '—', tone: 'muted' };

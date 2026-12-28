@@ -6,7 +6,7 @@ import {
   addLetter, updateLetter, deleteLetter, bulkAddLetters,
   healProject, regenerateNumbers, replanSequences, LetterError,
 } from '../lib/letterService.js';
-import { resolveSubmission, resolveReview, displayStatus } from '../lib/letterRules.js';
+import { resolveSubmission, resolveReview, displayStatus, replyDeadline } from '../lib/letterRules.js';
 import { nextWholeSerial, nextOutwardSequence, outwardSequencesOf } from '../lib/numbering.js';
 import { letterBody, letterPatch, letterInsert } from '../lib/letterSchemas.js';
 
@@ -21,7 +21,7 @@ const fail = (res, e) => {
   return res.status(500).json({ error: 'Something went wrong handling that letter' });
 };
 
-const withStatus = (l) => ({ ...l, status: displayStatus(l) });
+const withStatus = (l) => ({ ...l, status: displayStatus(l), deadline: replyDeadline(l) });
 
 /* ======================= employee-scoped ======================= */
 /* Any signed-in user. The service checks the letter is theirs — the UI
@@ -70,6 +70,21 @@ router.get('/projects', ...admin, async (_req, res) => {
     projects: projects.map((p) => ({
       ...p, letterCount: p._count.letters, synced: !!p.linkedProjectId, _count: undefined,
     })),
+  });
+});
+
+/** Every letter still waiting for a reply, in any register, most urgent first. */
+router.get('/pending', ...admin, async (_req, res) => {
+  const letters = await prisma.letterEntry.findMany({
+    where: {
+      category: { not: 'OUTWARD' },
+      OR: [{ actionStatus: 'PENDING' }, { needsReply: true, repliedAt: null }],
+    },
+    include: { letterProject: { select: { id: true, projectNumber: true, projectCode: true, shortName: true } } },
+  });
+  return res.json({
+    letters: letters.map(withStatus)
+      .sort((a, b) => (a.deadline?.daysLeft ?? Infinity) - (b.deadline?.daysLeft ?? Infinity)),
   });
 });
 
@@ -206,6 +221,12 @@ router.patch('/projects/:id', ...admin, async (req, res) => {
   }
 
   const project = await prisma.letterProject.update({ where: { id: before.id }, data });
+  // the project it is linked to was named after it, so it follows the rename
+  if (project.linkedProjectId && project.shortName !== before.shortName) {
+    await prisma.project.updateMany({
+      where: { id: project.linkedProjectId, name: before.shortName }, data: { name: project.shortName },
+    });
+  }
 
   // A rename must not leave letters printed with a code the project dropped.
   let renumbered = 0;
@@ -308,7 +329,19 @@ router.get('/employees', ...admin, async (_req, res) => {
     orderBy: { name: 'asc' },
     select: { id: true, name: true, email: true, role: true },
   });
-  return res.json({ employees: users });
+  // names typed under "Other" on any letter, offered again the next time
+  const typed = await prisma.letterEntry.findMany({
+    where: { referredToUserId: null, referredTo: { not: '' } },
+    distinct: ['referredTo'], select: { referredTo: true },
+  });
+  const seen = new Set(users.map((u) => u.name.trim().toLowerCase()));
+  const others = [];
+  for (const name of typed.map((r) => r.referredTo.trim()).sort((a, b) => a.localeCompare(b))) {
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    others.push(name);
+  }
+  return res.json({ employees: users, others });
 });
 
 router.get('/main-projects', ...admin, async (_req, res) => {

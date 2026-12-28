@@ -5,7 +5,7 @@ import {
   readOutwardSequence, outwardSequenceOf, outwardSequencesOf,
   sortOrderBetween, planOutwardSequences, formatSerialList,
 } from './numbering.js';
-import { healReplyLinks, resolveReplyFields, resolveActionFields, parseLetterDate } from './letterRules.js';
+import { healReplyLinks, resolveReplyFields, resolveActionFields, parseLetterDate, isAwaiting, restartsReplyClock } from './letterRules.js';
 
 export class LetterError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -132,8 +132,13 @@ export async function addLetter(letterProjectId, input = {}, opts = {}) {
     referredTo = u.name;
   }
 
+  // an imported row was put to someone long ago, so it is not started afresh
+  const waiting = isAwaiting({ category, ...reply, ...action });
+  const awaitingSince = waiting && !opts.imported ? new Date() : null;
+
   const created = await prisma.letterEntry.create({
     data: {
+      awaitingSince,
       letterProjectId,
       sortOrder,
       serialLabel,
@@ -202,11 +207,11 @@ export async function updateLetter(letterId, input = {}) {
       const u = await prisma.user.findUnique({ where: { id: data.referredToUserId }, select: { name: true } });
       if (!u) throw bad('The person this is referred to no longer has an account');
       data.referredTo = u.name;
-    } else if (input.referredTo === undefined) {
-      data.referredTo = '';
+    } else {
+      // somebody without an account is kept by name alone
+      data.referredTo = String(input.referredTo ?? '').trim();
     }
-  }
-  if (input.referredTo !== undefined && input.referredToUserId === undefined) {
+  } else if (input.referredTo !== undefined) {
     data.referredTo = String(input.referredTo ?? '').trim();
   }
 
@@ -279,6 +284,7 @@ export async function updateLetter(letterId, input = {}) {
   if (input.actionStatus !== undefined && (data.actionType ?? letter.actionType)) {
     data.actionStatus = input.actionStatus;
   }
+  if (restartsReplyClock(letter, { ...letter, ...data })) data.awaitingSince = new Date();
 
   const updated = await prisma.letterEntry.update({ where: { id: letterId }, data });
   await healProject(letter.letterProjectId);
@@ -303,7 +309,7 @@ export async function bulkAddLetters(letterProjectId, rows = []) {
   const failed = [];
   for (const [i, row] of rows.entries()) {
     try {
-      const letter = await addLetter(letterProjectId, row);
+      const letter = await addLetter(letterProjectId, row, { imported: true });
       created.push({ row: i + 1, id: letter.id, serialLabel: letter.serialLabel, letterNumber: letter.letterNumber, category: letter.category });
     } catch (e) {
       failed.push({ row: i + 1, serialLabel: row.serialLabel ?? '', error: e.message });

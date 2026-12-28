@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { letters as api } from '../api.js';
 import {
   t, inputStyle, sm, btn, btnPrimary, th, Panel, Pill, StatusPill, Modal, Fld,
-  ConfirmButton, Suggest, LetterPicker, Banner, fmtDate, toDateInput, toCsv, parseCsv, download,
+  ConfirmButton, Suggest, LetterPicker, ReferredPicker, DeadlinePill, Banner, fmtDate, toDateInput, toCsv, parseCsv, download,
 } from './ui.jsx';
+import PendingLetters from './PendingLetters.jsx';
 
 const CATEGORIES = ['INWARD', 'OUTWARD', 'OTHER'];
 const CATEGORY_LABEL = { INWARD: 'Inward', OUTWARD: 'Outward', OTHER: 'Other' };
@@ -15,9 +16,10 @@ const IMPORT_COLUMNS = [
   'Reply Of Serial', 'Remark',
 ];
 
-export default function LetterRegister() {
+/** `focus` ({ projectId, letterId }) opens one letter straight away. */
+export default function LetterRegister({ focus = null, onFocusUsed }) {
   const [projects, setProjects] = useState([]);
-  const [openId, setOpenId] = useState(null);
+  const [open, setOpen] = useState(focus);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -29,14 +31,16 @@ export default function LetterRegister() {
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { if (focus) onFocusUsed?.(); }, [focus, onFocusUsed]);
 
   if (loading) return <div style={{ color: t.ink3, fontSize: 13, padding: 20 }}>Loading the registers…</div>;
 
-  if (openId) {
+  if (open) {
     return (
       <LetterTable
-        projectId={openId}
-        onBack={() => { setOpenId(null); refresh(); }}
+        projectId={open.projectId}
+        openLetter={open.letterId}
+        onBack={() => { setOpen(null); refresh(); }}
       />
     );
   }
@@ -44,7 +48,8 @@ export default function LetterRegister() {
   return (
     <>
       <Banner onClose={() => setError('')}>{error}</Banner>
-      <ProjectList projects={projects} onOpen={setOpenId} onChanged={refresh} setError={setError} />
+      <PendingLetters onOpen={setOpen} />
+      <ProjectList projects={projects} onOpen={(projectId) => setOpen({ projectId })} onChanged={refresh} setError={setError} />
     </>
   );
 }
@@ -54,6 +59,7 @@ export default function LetterRegister() {
 function ProjectList({ projects, onOpen, onChanged, setError }) {
   const [filter, setFilter] = useState('');
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(null);
 
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -84,7 +90,7 @@ function ProjectList({ projects, onOpen, onChanged, setError }) {
               <th style={th}>Full Name</th>
               <th style={{ ...th, width: 90 }}>Letters</th>
               <th style={{ ...th, width: 96 }}>Synced</th>
-              <th style={{ ...th, width: 180 }} />
+              <th style={{ ...th, width: 230 }} />
             </tr>
           </thead>
           <tbody>
@@ -110,6 +116,7 @@ function ProjectList({ projects, onOpen, onChanged, setError }) {
                 </td>
                 <td style={{ padding: '5px 8px', textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                   <button style={btn} onClick={() => onOpen(p.id)}>Open</button>
+                  <button style={{ ...btn, marginLeft: 5 }} onClick={() => setEditing(p)}>Edit</button>
                   {!p.synced && (
                     <button style={{ ...btn, marginLeft: 5 }} onClick={async () => {
                       try { await api.syncToMain(p.id); onChanged(); } catch (e) { setError(e.message); }
@@ -129,6 +136,7 @@ function ProjectList({ projects, onOpen, onChanged, setError }) {
       </div>
 
       {adding && <AddProject onClose={() => setAdding(false)} onSaved={() => { setAdding(false); onChanged(); }} />}
+      {editing && <EditProject project={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChanged(); }} />}
     </Panel>
   );
 }
@@ -203,6 +211,49 @@ function AddProject({ onClose, onSaved }) {
   );
 }
 
+function EditProject({ project, onClose, onSaved }) {
+  const [form, setForm] = useState(() => ({
+    projectNumber: project.projectNumber, projectCode: project.projectCode,
+    shortName: project.shortName, fullName: project.fullName ?? '',
+    projectCoordinator: project.projectCoordinator ?? '', projectEngineer: project.projectEngineer ?? '',
+  }));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const renumbers = form.projectNumber.trim() !== project.projectNumber || form.projectCode.trim() !== project.projectCode;
+
+  const save = async () => {
+    setError(''); setBusy(true);
+    try { await api.updateProject(project.id, form); onSaved(); } catch (e) { setError(e.message); setBusy(false); }
+  };
+
+  return (
+    <Modal title={`Edit project — ${project.projectNumber}/${project.projectCode}`} onClose={onClose} width={660}
+      footer={<>
+        <button style={btn} onClick={onClose}>Cancel</button>
+        <button style={{ ...btnPrimary, marginLeft: 'auto' }} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
+      </>}>
+      <Banner onClose={() => setError('')}>{error}</Banner>
+      <Fld label="Short Name"><input value={form.shortName} onChange={set('shortName')} style={inputStyle} /></Fld>
+      <Fld label="Full Name"><textarea rows={3} value={form.fullName} onChange={set('fullName')} style={{ ...inputStyle, resize: 'vertical' }} /></Fld>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <Fld label="Project Number"><input value={form.projectNumber} onChange={set('projectNumber')} style={inputStyle} /></Fld>
+        <Fld label="Project Code"><input value={form.projectCode} onChange={set('projectCode')} style={inputStyle} /></Fld>
+      </div>
+      {renumbers && (
+        <Banner tone="warning">
+          Changing the number or code also renumbers the outward letters that were numbered automatically.
+          Numbers typed by hand stay as they are.
+        </Banner>
+      )}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <Fld label="Project Coordinator"><input value={form.projectCoordinator} onChange={set('projectCoordinator')} style={inputStyle} /></Fld>
+        <Fld label="Project Engineer"><input value={form.projectEngineer} onChange={set('projectEngineer')} style={inputStyle} /></Fld>
+      </div>
+    </Modal>
+  );
+}
+
 /* ======================= one register ======================= */
 
 const BLANK_FILTERS = {
@@ -210,15 +261,16 @@ const BLANK_FILTERS = {
   sentBy: '', sentTo: '', subject: '', ccTo: '',
 };
 
-function LetterTable({ projectId, onBack }) {
+function LetterTable({ projectId, openLetter = null, onBack }) {
   const [project, setProject] = useState(null);
   const [rows, setRows] = useState([]);
   const [next, setNext] = useState({ serial: '', outwardSequence: '' });
-  const [employees, setEmployees] = useState([]);
+  const [people, setPeople] = useState({ employees: [], others: [] });
+  const [renaming, setRenaming] = useState(false);
   const [suggest, setSuggest] = useState({});
   const [filters, setFilters] = useState(BLANK_FILTERS);
   const [selected, setSelected] = useState(() => new Set());
-  const [editing, setEditing] = useState(null);
+  const [editing, setEditing] = useState(openLetter);
   const [addingOld, setAddingOld] = useState(false);
   const [importing, setImporting] = useState(null);
   const [error, setError] = useState('');
@@ -235,10 +287,11 @@ function LetterTable({ projectId, onBack }) {
   }, [projectId]);
 
   useEffect(() => { load(); }, [load]);
+  const loadPeople = useCallback(() => { api.employees().then(setPeople).catch(() => {}); }, []);
   useEffect(() => {
-    api.employees().then((r) => setEmployees(r.employees)).catch(() => {});
+    loadPeople();
     api.suggestions(projectId).then(setSuggest).catch(() => {});
-  }, [projectId]);
+  }, [projectId, loadPeople]);
 
   const shown = useMemo(() => rows.filter((r) => {
     const f = filters;
@@ -260,7 +313,8 @@ function LetterTable({ projectId, onBack }) {
   }), [rows, filters]);
 
   const filtering = Object.values(filters).some(Boolean);
-  const pending = rows.filter((r) => r.actionStatus === 'PENDING' || (r.needsReply && !r.repliedAt));
+  const pending = rows.filter((r) => r.actionStatus === 'PENDING' || (r.needsReply && !r.repliedAt))
+    .sort((a, b) => (a.deadline?.daysLeft ?? Infinity) - (b.deadline?.daysLeft ?? Infinity));
 
   const run = async (fn) => {
     setBusy(true); setError('');
@@ -302,6 +356,7 @@ function LetterTable({ projectId, onBack }) {
               {project.projectNumber}/{project.projectCode}
               <span style={{ fontWeight: 400, color: t.ink2 }}> — {project.shortName}</span>
             </div>
+            <button style={btn} onClick={() => setRenaming(true)}>Edit project</button>
             {project.synced ? <Pill fg={t.green} bg={t.greenSoft}>Synced</Pill> : <Pill>Letter only</Pill>}
             {!!pending.length && <Pill fg={t.amber} bg={t.amberSoft}>{pending.length} to reply</Pill>}
             <span style={{ marginLeft: 'auto', fontSize: 12, color: t.ink3 }}>
@@ -342,7 +397,7 @@ function LetterTable({ projectId, onBack }) {
 
       {!!pending.length && (
         <Panel title={`Letters you should reply to — ${pending.length}`} accent={t.amber}
-          note="An inward or other letter with an action still open, or one marked as needing a reply that has not had one.">
+          note="An inward or other letter with an action still open, or one marked as needing a reply that has not had one. Each has 7 days from the day it is referred.">
           {pending.slice(0, 12).map((r) => (
             <div key={r.id} style={{ display: 'flex', gap: 10, padding: '6px 0', borderTop: `1px solid ${t.rule}`, alignItems: 'center', flexWrap: 'wrap' }}>
               <Pill fg={t.deep} bg={t.deepSoft}>{r.serialLabel}</Pill>
@@ -352,6 +407,7 @@ function LetterTable({ projectId, onBack }) {
                 <strong>{r.sentBy || '—'}</strong> · {r.subject || '(no subject)'}
               </span>
               {r.referredTo && <Pill fg={t.blue} bg={t.blueSoft}>{r.referredTo}</Pill>}
+              <DeadlinePill deadline={r.deadline} />
               {r.actionType
                 ? <Pill fg={t.amber} bg={t.amberSoft}>{ACTION_LABEL[r.actionType]}</Pill>
                 : (
@@ -468,20 +524,24 @@ function LetterTable({ projectId, onBack }) {
         <EditLetter
           letter={rows.find((r) => r.id === editing)}
           rows={rows}
-          employees={employees}
+          people={people}
           suggest={suggest}
           onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); load(); }}
+          onSaved={() => { setEditing(null); load(); loadPeople(); }}
           onDeleted={() => { setEditing(null); load(); }}
         />
       )}
 
       {addingOld && (
         <AddOldLetter
-          projectId={projectId} rows={rows} employees={employees} next={next}
+          projectId={projectId} rows={rows} people={people} next={next}
           onClose={() => setAddingOld(false)}
-          onSaved={() => { setAddingOld(false); load(); }}
+          onSaved={() => { setAddingOld(false); load(); loadPeople(); }}
         />
+      )}
+
+      {renaming && (
+        <EditProject project={project} onClose={() => setRenaming(false)} onSaved={() => { setRenaming(false); load(); }} />
       )}
 
       {importing && (
@@ -505,7 +565,7 @@ function FilterBox({ v, on, ph }) {
 
 /* ======================= dialogs ======================= */
 
-function EditLetter({ letter, rows, employees, suggest, onClose, onSaved, onDeleted }) {
+function EditLetter({ letter, rows, people, suggest, onClose, onSaved, onDeleted }) {
   const [f, setF] = useState(() => ({
     category: letter.category,
     letterDate: toDateInput(letter.letterDate),
@@ -514,7 +574,7 @@ function EditLetter({ letter, rows, employees, suggest, onClose, onSaved, onDele
     replyOfSerial: letter.replyOfSerial ?? '',
     sentBy: letter.sentBy ?? '', sentTo: letter.sentTo ?? '',
     subject: letter.subject ?? '', ccTo: letter.ccTo ?? '',
-    referredToUserId: letter.referredToUserId ?? '',
+    referredToUserId: letter.referredToUserId ?? '', referredTo: letter.referredTo ?? '',
     subjectCategory: letter.subjectCategory ?? '',
     needsReply: letter.needsReply === null ? '' : String(letter.needsReply),
     remark: letter.remark ?? '',
@@ -535,7 +595,7 @@ function EditLetter({ letter, rows, employees, suggest, onClose, onSaved, onDele
         actionType: outward ? null : (f.actionType || null),
         replyOfSerial: f.replyOfSerial || null,
         sentBy: f.sentBy, sentTo: f.sentTo, subject: f.subject, ccTo: f.ccTo,
-        referredToUserId: f.referredToUserId || null,
+        referredToUserId: f.referredToUserId || null, referredTo: f.referredTo,
         subjectCategory: f.subjectCategory,
         needsReply: outward ? null : (f.needsReply === '' ? null : f.needsReply === 'true'),
         remark: f.remark,
@@ -590,10 +650,10 @@ function EditLetter({ letter, rows, employees, suggest, onClose, onSaved, onDele
             </select>
           </Fld>
           <Fld label="Referred To" hint={f.referredToUserId ? 'It will show in their own list until it is closed.' : undefined}>
-            <select value={f.referredToUserId} onChange={(e) => set('referredToUserId')(e.target.value)} style={inputStyle}>
-              <option value="">— nobody</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-            </select>
+            <ReferredPicker
+              userId={f.referredToUserId} name={f.referredTo} employees={people.employees} others={people.others}
+              onChange={(v) => setF((x) => ({ ...x, referredToUserId: v.userId, referredTo: v.name }))}
+            />
           </Fld>
         </div>
       )}
@@ -626,10 +686,10 @@ function EditLetter({ letter, rows, employees, suggest, onClose, onSaved, onDele
   );
 }
 
-function AddOldLetter({ projectId, rows, employees, next, onClose, onSaved }) {
+function AddOldLetter({ projectId, rows, people, next, onClose, onSaved }) {
   const [f, setF] = useState({
     category: 'INWARD', serialLabel: '', letterDate: '', outwardSequence: '', letterNumber: '',
-    sentBy: '', sentTo: '', subject: '', ccTo: '', referredToUserId: '', subjectCategory: '',
+    sentBy: '', sentTo: '', subject: '', ccTo: '', referredToUserId: '', referredTo: '', subjectCategory: '',
     needsReply: '', replyOfSerial: '', afterSerial: '',
   });
   const [error, setError] = useState('');
@@ -646,7 +706,7 @@ function AddOldLetter({ projectId, rows, employees, next, onClose, onSaved }) {
       outwardSequence: outward ? (f.outwardSequence || undefined) : undefined,
       letterNumber: f.letterNumber || undefined,
       sentBy: f.sentBy, sentTo: f.sentTo, subject: f.subject, ccTo: f.ccTo,
-      referredToUserId: f.referredToUserId || null,
+      referredToUserId: f.referredToUserId || null, referredTo: f.referredTo,
       subjectCategory: f.subjectCategory,
       needsReply: outward ? null : (f.needsReply === '' ? null : f.needsReply === 'true'),
       replyOfSerial: f.replyOfSerial || null,
@@ -723,10 +783,10 @@ function AddOldLetter({ projectId, rows, employees, next, onClose, onSaved }) {
           </Fld>
           {f.needsReply === 'true' && (
             <Fld label="Referred To">
-              <select value={f.referredToUserId} onChange={set('referredToUserId')} style={inputStyle}>
-                <option value="">— nobody</option>
-                {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-              </select>
+              <ReferredPicker
+                userId={f.referredToUserId} name={f.referredTo} employees={people.employees} others={people.others}
+                onChange={(v) => setF((x) => ({ ...x, referredToUserId: v.userId, referredTo: v.name }))}
+              />
             </Fld>
           )}
           <Fld label="Reply Letter of (Sr.)" w={240} hint="Pick one or more.">

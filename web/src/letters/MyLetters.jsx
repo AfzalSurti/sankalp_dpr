@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { letters as api } from '../api.js';
-import { t, btn, btnPrimary, Panel, Pill, Banner, inputStyle, fmtDate } from './ui.jsx';
+import { t, btn, btnPrimary, Panel, Pill, Banner, inputStyle, fmtDate, DeadlinePill } from './ui.jsx';
 
 const CATEGORY_LABEL = { INWARD: 'Inward', OUTWARD: 'Outward', OTHER: 'Other' };
 const ACTION_LABEL = { FOLLOW_UP: 'Follow Up', REPLY: 'Reply' };
@@ -68,6 +68,7 @@ export default function MyLetters() {
                 {CATEGORY_LABEL[l.category]}
               </Pill>
               {l.actionType && <Pill fg={t.amber} bg={t.amberSoft}>{ACTION_LABEL[l.actionType]}</Pill>}
+              <DeadlinePill deadline={l.deadline} />
               <span style={{ marginLeft: 'auto', fontSize: 12, color: t.ink3 }}>{fmtDate(l.letterDate)}</span>
             </div>
 

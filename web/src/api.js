@@ -134,6 +134,7 @@ export const letters = {
   myPending: () => api.get(`${L}/my/pending-replies`),
   submit: (letterId, remark) => api.patch(`${L}/my/letters/${letterId}/submit`, { remark }),
 
+  pending: () => api.get(`${L}/pending`),
   projects: () => api.get(`${L}/projects`),
   project: (id) => api.get(`${L}/projects/${id}`),
   createProject: (body) => api.post(`${L}/projects`, body),
