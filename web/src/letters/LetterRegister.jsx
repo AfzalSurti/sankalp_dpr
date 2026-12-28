@@ -5,6 +5,7 @@ import {
   ConfirmButton, Suggest, LetterPicker, ReferredPicker, DeadlinePill, Banner, fmtDate, toDateInput, toCsv, parseCsv, download,
 } from './ui.jsx';
 import PendingLetters from './PendingLetters.jsx';
+import SubmittedReplies from './SubmittedReplies.jsx';
 
 const CATEGORIES = ['INWARD', 'OUTWARD', 'OTHER'];
 const CATEGORY_LABEL = { INWARD: 'Inward', OUTWARD: 'Outward', OTHER: 'Other' };
@@ -316,6 +317,9 @@ function LetterTable({ projectId, openLetter = null, onBack }) {
   const pending = rows.filter((r) => r.actionStatus === 'PENDING' || (r.needsReply && !r.repliedAt))
     .sort((a, b) => (a.deadline?.daysLeft ?? Infinity) - (b.deadline?.daysLeft ?? Infinity));
 
+  const submitted = rows.filter((r) => r.replySubmittedAt && !r.replySeenAt)
+    .map((r) => ({ ...r, replyLetter: rows.find((x) => x.id === r.replyLetterId) ?? null }));
+
   const run = async (fn) => {
     setBusy(true); setError('');
     try { await fn(); await load(); } catch (e) { setError(e.message); } finally { setBusy(false); }
@@ -394,6 +398,8 @@ function LetterTable({ projectId, openLetter = null, onBack }) {
           </div>
         </Panel>
       </div>
+
+      <SubmittedReplies rows={submitted} onOpen={(f) => setEditing(f.letterId)} onSeen={load} />
 
       {!!pending.length && (
         <Panel title={`Letters you should reply to — ${pending.length}`} accent={t.amber}

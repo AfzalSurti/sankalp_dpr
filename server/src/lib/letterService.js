@@ -5,7 +5,7 @@ import {
   readOutwardSequence, outwardSequenceOf, outwardSequencesOf,
   sortOrderBetween, planOutwardSequences, formatSerialList,
 } from './numbering.js';
-import { healReplyLinks, resolveReplyFields, resolveActionFields, parseLetterDate, isAwaiting, restartsReplyClock } from './letterRules.js';
+import { healReplyLinks, resolveReplyFields, resolveActionFields, parseLetterDate, isAwaiting, restartsReplyClock, resolveSubmission } from './letterRules.js';
 
 export class LetterError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -289,6 +289,67 @@ export async function updateLetter(letterId, input = {}) {
   const updated = await prisma.letterEntry.update({ where: { id: letterId }, data });
   await healProject(letter.letterProjectId);
   return prisma.letterEntry.findUnique({ where: { id: updated.id } });
+}
+
+/**
+ * The outward letters a referred person may answer with, and the number a new
+ * one would get. That number is only settled when the reply is sent.
+ */
+export async function outwardChoices(letterId, userId) {
+  const letter = await prisma.letterEntry.findUnique({ where: { id: letterId }, include: { letterProject: true } });
+  if (!letter) throw new LetterError(404, 'No such letter');
+  if (letter.referredToUserId !== userId) throw new LetterError(403, 'This letter is not referred to you');
+  const project = letter.letterProject;
+  const { letters, serials, sequences } = await registerState(project.id, project.outwardFormat);
+  return {
+    nextNumber: buildLetterNumber({
+      category: 'OUTWARD', serialLabel: nextWholeSerial(serials),
+      projectNumber: project.projectNumber, projectCode: project.projectCode,
+      outwardSequence: nextOutwardSequence(sequences), outwardFormat: project.outwardFormat, letterDate: new Date(),
+    }),
+    letters: letters.filter((l) => l.category === 'OUTWARD').reverse().map((l) => ({
+      id: l.id, serialLabel: l.serialLabel, letterNumber: l.letterNumber, letterDate: l.letterDate,
+      sentBy: l.sentBy, sentTo: l.sentTo, ccTo: l.ccTo, subject: l.subject,
+    })),
+  };
+}
+
+/**
+ * The person a letter was referred to answers it, usually with an outward
+ * letter: a new one, or one already in the register. On an existing letter only
+ * the blanks are filled in; what the office has written there is left alone.
+ */
+export async function submitReply(letterId, user, { remark, outward }) {
+  const letter = await prisma.letterEntry.findUnique({ where: { id: letterId } });
+  const verdict = resolveSubmission({ letter, userId: user.id, remark });
+  if (!verdict.ok) throw new LetterError(verdict.code, verdict.error);
+
+  let reply = null;
+  if (outward?.letterId) {
+    const existing = await prisma.letterEntry.findUnique({ where: { id: outward.letterId } });
+    if (!existing || existing.category !== 'OUTWARD' || existing.letterProjectId !== letter.letterProjectId) {
+      throw bad('Choose an outward letter from this register');
+    }
+    const data = { replyOfSerial: formatSerialList(`${existing.replyOfSerial ?? ''}, ${letter.serialLabel}`) };
+    for (const f of ['sentBy', 'sentTo', 'ccTo', 'subject']) if (!existing[f]) data[f] = outward[f];
+    if (!existing.remark) data.remark = verdict.data.employeeRemark;
+    if (!existing.letterDate) data.letterDate = parseLetterDate(outward.letterDate) ?? null;
+    reply = await prisma.letterEntry.update({ where: { id: existing.id }, data });
+  } else if (outward) {
+    reply = await addLetter(letter.letterProjectId, {
+      category: 'OUTWARD', letterDate: outward.letterDate, sentBy: outward.sentBy, sentTo: outward.sentTo,
+      ccTo: outward.ccTo, subject: outward.subject, remark: verdict.data.employeeRemark, replyOfSerial: letter.serialLabel,
+    });
+  }
+
+  const updated = await prisma.letterEntry.update({
+    where: { id: letter.id },
+    data: {
+      ...verdict.data,
+      replySubmittedAt: new Date(), replySubmittedBy: user.name, replyLetterId: reply?.id ?? null, replySeenAt: null,
+    },
+  });
+  return { letter: updated, reply };
 }
 
 /** Delete a letter. Nothing is renumbered — the gap is the register's history. */

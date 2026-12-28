@@ -197,3 +197,12 @@ test('the clock restarts for a new person or action, not for a correction', () =
   assert.equal(restartsReplyClock(l, { ...l, actionType: 'FOLLOW_UP' }), true);
   assert.equal(restartsReplyClock(l, { ...l, repliedAt: NOW, actionStatus: 'CLOSE' }), false);
 });
+
+test('a letter marked as needing a reply can be answered without an action on it', () => {
+  const letter = { category: 'INWARD', referredToUserId: 'u1', needsReply: true, repliedAt: null, actionType: null, actionStatus: null };
+  const r = resolveSubmission({ letter, userId: 'u1', remark: 'sent', now: NOW });
+  assert.equal(r.ok, true);
+  assert.equal('actionStatus' in r.data, false, 'no action is invented for it');
+  assert.equal(r.data.repliedAt, NOW);
+  assert.equal(resolveSubmission({ letter: { ...letter, repliedAt: NOW }, userId: 'u1', remark: 'x' }).code, 409);
+});

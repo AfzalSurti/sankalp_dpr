@@ -55,14 +55,14 @@ export function resolveSubmission({ letter, userId, remark, now = new Date() }) 
   if (!letter.referredToUserId || letter.referredToUserId !== userId) {
     return { ok: false, code: 403, error: 'This letter is not referred to you' };
   }
-  if (letter.actionStatus !== 'PENDING') {
-    return { ok: false, code: 409, error: `This letter is ${String(letter.actionStatus ?? 'not assigned').toLowerCase()}, not pending` };
+  if (!isAwaiting(letter)) {
+    return { ok: false, code: 409, error: 'This letter is already closed — reload the page' };
   }
   const text = String(remark ?? '').trim();
   if (!text) return { ok: false, code: 400, error: 'A remark is required' };
   if (text.length > 4000) return { ok: false, code: 400, error: 'Remark is too long (4000 characters)' };
 
-  return { ok: true, data: { actionStatus: 'CLOSE', employeeRemark: text, repliedAt: now, needsReply: true } };
+  return { ok: true, data: { ...(letter.actionType || letter.actionStatus ? { actionStatus: 'CLOSE' } : {}), employeeRemark: text, repliedAt: now, needsReply: true } };
 }
 
 /** The optional admin sign-off, for the variant where a reviewer closes it. */

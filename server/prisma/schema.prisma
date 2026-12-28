@@ -155,6 +155,12 @@ model LetterEntry {
   repliedAt        DateTime?
   // when it was put to someone for a reply; the reply deadline runs from here
   awaitingSince    DateTime?
+  // the answer sent in by the person it was referred to; it stays in front of
+  // the office until replySeenAt is set. replyLetterId is the outward letter.
+  replySubmittedAt DateTime?
+  replySubmittedBy String              @default("")
+  replyLetterId    String?
+  replySeenAt      DateTime?
   replyOfSerial    String?
   remark           String              @default("")
   actionType       LetterActionType?

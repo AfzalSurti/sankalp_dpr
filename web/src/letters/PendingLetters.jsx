@@ -1,28 +1,39 @@
 import React, { useEffect, useState } from 'react';
 import { letters as api } from '../api.js';
 import { t, btn, Panel, Pill, Banner, DeadlinePill, fmtDate } from './ui.jsx';
+import SubmittedReplies from './SubmittedReplies.jsx';
 
 const FIRST = 8;
 
 /**
  * Letters waiting for a reply across every register, the most overdue first, so
- * nobody has to open each project to find them. Shows nothing when none wait.
+ * nobody has to open each project to find them, under the replies just sent in.
+ * Shows nothing when there is neither.
  */
 export default function PendingLetters({ onOpen }) {
   const [rows, setRows] = useState([]);
+  const [submitted, setSubmitted] = useState([]);
   const [error, setError] = useState('');
   const [all, setAll] = useState(false);
 
   useEffect(() => {
-    api.pending().then((r) => setRows(r.letters))
+    api.pending().then((r) => { setRows(r.letters); setSubmitted(r.submitted); })
       .catch((e) => setError(`Could not load the letters waiting for a reply: ${e.message}`));
   }, []);
 
   if (error) return <Banner onClose={() => setError('')}>{error}</Banner>;
-  if (!rows.length) return null;
+  const replies = (
+    <SubmittedReplies
+      rows={submitted} showProject onOpen={onOpen}
+      onSeen={(id) => setSubmitted((list) => list.filter((r) => r.id !== id))}
+    />
+  );
+  if (!rows.length) return replies;
 
   const late = rows.filter((r) => r.deadline?.daysLeft < 0).length;
   return (
+    <>
+    {replies}
     <Panel
       title={`Letters waiting for a reply — ${rows.length}`} accent={late ? t.red : t.amber}
       note="From every project. Each letter has 7 days from the day it is referred."
@@ -54,5 +65,6 @@ export default function PendingLetters({ onOpen }) {
         </button>
       )}
     </Panel>
+    </>
   );
 }

@@ -33,6 +33,21 @@ const outwardRules = (v, ctx) => {
   }
 };
 
+/** What the person a letter was referred to sends in to close it. */
+export const letterSubmission = z.object({
+  remark: z.string().trim().min(1, 'Write a description').max(4000),
+  // left out when the letter was dealt with without writing one
+  outward: z.object({
+    // an outward letter already in the register; blank makes a new one
+    letterId: z.string().nullish(),
+    letterDate: z.string().nullish(),
+    sentBy: z.string().trim().min(1, 'Fill in From'),
+    sentTo: z.string().trim().min(1, 'Fill in To'),
+    ccTo: z.string().trim().default(''),
+    subject: z.string().trim().min(1, 'Fill in the subject'),
+  }).nullish(),
+});
+
 export const letterBody = letterFields.superRefine(outwardRules);
 export const letterPatch = letterFields.partial().superRefine(outwardRules);
 export const letterInsert = letterFields.partial()

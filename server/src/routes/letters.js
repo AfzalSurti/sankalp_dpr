@@ -4,11 +4,11 @@ import { prisma, audit } from '../db.js';
 import { authenticate, requireAdmin } from '../auth.js';
 import {
   addLetter, updateLetter, deleteLetter, bulkAddLetters,
-  healProject, regenerateNumbers, replanSequences, LetterError,
+  outwardChoices, submitReply, healProject, regenerateNumbers, replanSequences, LetterError,
 } from '../lib/letterService.js';
-import { resolveSubmission, resolveReview, displayStatus, replyDeadline } from '../lib/letterRules.js';
+import { resolveReview, displayStatus, replyDeadline } from '../lib/letterRules.js';
 import { nextWholeSerial, nextOutwardSequence, outwardSequencesOf } from '../lib/numbering.js';
-import { letterBody, letterPatch, letterInsert } from '../lib/letterSchemas.js';
+import { letterBody, letterPatch, letterInsert, letterSubmission } from '../lib/letterSchemas.js';
 
 export const router = Router();
 
@@ -21,6 +21,12 @@ const fail = (res, e) => {
   return res.status(500).json({ error: 'Something went wrong handling that letter' });
 };
 
+// the same test as isAwaiting(), as a query
+const WAITING = {
+  category: { not: 'OUTWARD' },
+  OR: [{ actionStatus: 'PENDING' }, { needsReply: true, repliedAt: null }],
+};
+
 const withStatus = (l) => ({ ...l, status: displayStatus(l), deadline: replyDeadline(l) });
 
 /* ======================= employee-scoped ======================= */
@@ -31,7 +37,7 @@ router.get('/my/pending-replies', authenticate, async (req, res) => {
   const letters = await prisma.letterEntry.findMany({
     where: {
       referredToUserId: req.user.id,
-      actionStatus: 'PENDING',
+      ...WAITING,
     },
     include: { letterProject: { select: { id: true, projectNumber: true, projectCode: true, shortName: true } } },
     orderBy: [{ letterDate: 'desc' }, { sortOrder: 'desc' }],
@@ -39,19 +45,18 @@ router.get('/my/pending-replies', authenticate, async (req, res) => {
   return res.json({ letters: letters.map(withStatus) });
 });
 
-const submitBody = z.object({ remark: z.string().min(1, 'Write what you did').max(4000) });
+router.get('/my/letters/:letterId/outward', authenticate, async (req, res) => {
+  try { return res.json(await outwardChoices(req.params.letterId, req.user.id)); } catch (e) { return fail(res, e); }
+});
 
 router.patch('/my/letters/:letterId/submit', authenticate, async (req, res) => {
-  const parsed = submitBody.safeParse(req.body ?? {});
+  const parsed = letterSubmission.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
-
-  const letter = await prisma.letterEntry.findUnique({ where: { id: req.params.letterId } });
-  const verdict = resolveSubmission({ letter, userId: req.user.id, remark: parsed.data.remark });
-  if (!verdict.ok) return res.status(verdict.code).json({ error: verdict.error });
-
-  const updated = await prisma.letterEntry.update({ where: { id: letter.id }, data: verdict.data });
-  await audit({ userId: req.user.id, action: 'letter.submitted', entity: 'LetterEntry', entityId: letter.id, ip: req.ip });
-  return res.json({ letter: withStatus(updated) });
+  try {
+    const { letter, reply } = await submitReply(req.params.letterId, req.user, parsed.data);
+    await audit({ userId: req.user.id, action: 'letter.submitted', entity: 'LetterEntry', entityId: letter.id, detail: { replyLetterId: reply?.id ?? null }, ip: req.ip });
+    return res.json({ letter: withStatus(letter), outwardNumber: reply?.letterNumber ?? null });
+  } catch (e) { return fail(res, e); }
 });
 
 /* ======================= admin-scoped ======================= */
@@ -73,16 +78,24 @@ router.get('/projects', ...admin, async (_req, res) => {
   });
 });
 
-/** Every letter still waiting for a reply, in any register, most urgent first. */
+/**
+ * Every letter still waiting for a reply, in any register, most urgent first,
+ * and the replies sent in that nobody in the office has said OK to yet.
+ */
 router.get('/pending', ...admin, async (_req, res) => {
-  const letters = await prisma.letterEntry.findMany({
-    where: {
-      category: { not: 'OUTWARD' },
-      OR: [{ actionStatus: 'PENDING' }, { needsReply: true, repliedAt: null }],
-    },
-    include: { letterProject: { select: { id: true, projectNumber: true, projectCode: true, shortName: true } } },
+  const include = { letterProject: { select: { id: true, projectNumber: true, projectCode: true, shortName: true } } };
+  const [letters, submitted] = await Promise.all([
+    prisma.letterEntry.findMany({ where: WAITING, include }),
+    prisma.letterEntry.findMany({
+      where: { replySubmittedAt: { not: null }, replySeenAt: null }, include, orderBy: { replySubmittedAt: 'desc' },
+    }),
+  ]);
+  const replies = await prisma.letterEntry.findMany({
+    where: { id: { in: submitted.map((l) => l.replyLetterId).filter(Boolean) } },
+    select: { id: true, letterNumber: true, sentTo: true, subject: true },
   });
   return res.json({
+    submitted: submitted.map((l) => ({ ...withStatus(l), replyLetter: replies.find((r) => r.id === l.replyLetterId) ?? null })),
     letters: letters.map(withStatus)
       .sort((a, b) => (a.deadline?.daysLeft ?? Infinity) - (b.deadline?.daysLeft ?? Infinity)),
   });
@@ -304,6 +317,15 @@ router.patch('/letters/:letterId/review', ...admin, async (req, res) => {
   const updated = await prisma.letterEntry.update({ where: { id: letter.id }, data: verdict.data });
   await audit({ userId: req.user.id, action: `letter.${body.data.approve ? 'approved' : 'sentBack'}`, entity: 'LetterEntry', entityId: letter.id, ip: req.ip });
   return res.json({ letter: withStatus(updated) });
+});
+
+/** The office has seen the reply that was sent in; it leaves the top of the page. */
+router.patch('/letters/:letterId/seen', ...admin, async (req, res) => {
+  try {
+    const letter = await prisma.letterEntry.update({ where: { id: req.params.letterId }, data: { replySeenAt: new Date() } });
+    await audit({ userId: req.user.id, action: 'letter.replySeen', entity: 'LetterEntry', entityId: letter.id, ip: req.ip });
+    return res.json({ letter: withStatus(letter) });
+  } catch (e) { return fail(res, e); }
 });
 
 router.delete('/letters/:letterId', ...admin, async (req, res) => {

@@ -132,7 +132,8 @@ const L = '/letter-numbering';
 
 export const letters = {
   myPending: () => api.get(`${L}/my/pending-replies`),
-  submit: (letterId, remark) => api.patch(`${L}/my/letters/${letterId}/submit`, { remark }),
+  outwardChoices: (letterId) => api.get(`${L}/my/letters/${letterId}/outward`),
+  submit: (letterId, body) => api.patch(`${L}/my/letters/${letterId}/submit`, body),
 
   pending: () => api.get(`${L}/pending`),
   projects: () => api.get(`${L}/projects`),
@@ -149,6 +150,7 @@ export const letters = {
   bulk: (projectId, rows) => api.post(`${L}/projects/${projectId}/letters/bulk`, { rows }),
   update: (letterId, body) => api.patch(`${L}/letters/${letterId}`, body),
   review: (letterId, approve) => api.patch(`${L}/letters/${letterId}/review`, { approve }),
+  replySeen: (letterId) => api.patch(`${L}/letters/${letterId}/seen`),
   remove: (letterId) => api.del(`${L}/letters/${letterId}`),
   replan: (projectId) => api.post(`${L}/projects/${projectId}/replan`),
 
