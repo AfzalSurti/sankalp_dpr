@@ -38,6 +38,9 @@ const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^
 async function upsertUser({ email, name, role, created }) {
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) return { user: existing, password: null };
+  // the administrator may have changed the email since; never make a second one
+  const named = await prisma.user.findFirst({ where: { name: { equals: name, mode: 'insensitive' } } });
+  if (named) return { user: named, password: null };
   const password = makePassword();
   const user = await prisma.user.create({
     data: { email, name, role, passwordHash: await bcrypt.hash(password, 12), mustChangePw: true },

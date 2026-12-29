@@ -8,6 +8,7 @@ import {
 } from '../lib/letterService.js';
 import { resolveReview, displayStatus, replyDeadline } from '../lib/letterRules.js';
 import { nextWholeSerial, nextOutwardSequence, outwardSequencesOf } from '../lib/numbering.js';
+import { claimLetters } from '../lib/people.js';
 import { letterBody, letterPatch, letterInsert, letterSubmission } from '../lib/letterSchemas.js';
 
 export const router = Router();
@@ -34,12 +35,21 @@ const withStatus = (l) => ({ ...l, status: displayStatus(l), deadline: replyDead
    hiding it is not the control. */
 
 router.get('/my/pending-replies', authenticate, async (req, res) => {
+  // a letter referred by typing the name is theirs just the same
+  await claimLetters(req.user);
   const letters = await prisma.letterEntry.findMany({
     where: {
       referredToUserId: req.user.id,
       ...WAITING,
     },
-    include: { letterProject: { select: { id: true, projectNumber: true, projectCode: true, shortName: true } } },
+    include: {
+      letterProject: {
+        select: {
+          id: true, projectNumber: true, projectCode: true, shortName: true,
+          files: { select: { id: true, name: true }, orderBy: { createdAt: 'asc' } },
+        },
+      },
+    },
     orderBy: [{ letterDate: 'desc' }, { sortOrder: 'desc' }],
   });
   return res.json({ letters: letters.map(withStatus) });

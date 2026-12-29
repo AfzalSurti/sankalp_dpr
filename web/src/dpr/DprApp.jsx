@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { flushSync } from "react-dom";
+import { api, people } from "../api.js";
+import { createStorage } from "../storage.js";
 import LetterRegister from "../letters/LetterRegister.jsx";
-import MyLetters from "../letters/MyLetters.jsx";
+import MyLetters, { MyLettersNotice } from "../letters/MyLetters.jsx";
 import PendingLetters from "../letters/PendingLetters.jsx";
+import { Logins, ReplacePerson } from "./People.jsx";
+import ContractDetails from "./ContractDetails.jsx";
 
 /* ============================================================
    DPR Control v3
@@ -2822,7 +2827,10 @@ const STATUS_STYLE = {
 };
 
 /* ---------- dates ---------- */
-const todayISO = () => new Date().toISOString().slice(0, 10);
+// the calendar day here, not in UTC — in India the two differ until 5:30 in the morning,
+// and a date at midnight is always the day before in UTC
+const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const todayISO = () => isoOf(new Date());
 const days = (iso) => {
   if (!iso) return null;
   return Math.round((new Date(iso + "T00:00:00") - new Date(todayISO() + "T00:00:00")) / 86400000);
@@ -2831,7 +2839,7 @@ const addDays = (iso, n) => {
   if (!iso || n === "" || n === null || isNaN(n)) return "";
   const d = new Date(iso + "T00:00:00");
   d.setDate(d.getDate() + Number(n));
-  return d.toISOString().slice(0, 10);
+  return isoOf(d);
 };
 const diffDays = (a, b) => (a && b ? Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000) : "");
 const fmt = (iso) => (iso ? `${iso.slice(8)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : "");
@@ -2897,9 +2905,12 @@ const planningValue = (p, catalog, raList, kind) => (catalog || [])
     return sum2 + (m.base * plan) / itemPct;
   }, 0);
 const scoreDelay = (d) => (d >= 10 ? 1 : d >= 7 ? 2 : d >= 4 ? 3 : d >= 1 ? 4 : 5);
+// a whole name in free text, so "Harsh" does not match "Harshad"
+const hasName = (text, name) => ` ${String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `
+  .includes(` ${String(name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `);
 const DONE = (s) => s === "Submitted" || s === "Approved";
 const isOpen = (s) => !DONE(s) && s !== "Not applicable";
-const monthKey = (d) => d.toISOString().slice(0, 7);
+const monthKey = (d) => isoOf(d).slice(0, 7);
 const monthLabel = (mk) => {
   const [y, m] = mk.split("-");
   return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
@@ -2934,14 +2945,16 @@ const money = (n) => (n || n === 0 ? "₹" + Number(n).toLocaleString("en-IN", {
 /* ---------- storage ---------- */
 const K = {
   lib: "dpr:v4:library", projects: "dpr:v4:projects", team: "dpr:v4:team",
-  former: "dpr:v4:former", profiles: "dpr:v4:profiles", expenses: "dpr:v4:expenses", rabills: "dpr:v4:rabills", meetings: "dpr:v4:meetings", assign: "dpr:v4:assign", bills: "dpr:v4:bills", mpr: "dpr:v4:mpr", letters: "dpr:v4:letters", seen: "dpr:v4:seen",
+  former: "dpr:v4:former", profiles: "dpr:v4:profiles", expenses: "dpr:v4:expenses", rabills: "dpr:v4:rabills", meetings: "dpr:v4:meetings", assign: "dpr:v4:assign", bills: "dpr:v4:bills", mpr: "dpr:v4:mpr", letters: "dpr:v4:letters",
 };
-async function loadKey(key, fb) {
-  try { const r = await window.storage.get(key); return r ? JSON.parse(r.value) : fb; } catch { return fb; }
-}
-async function saveKey(key, v) {
-  try { await window.storage.set(key, JSON.stringify(v)); } catch (e) { console.error("save failed", key, e); }
-}
+// The documents an employee's page uses. The server refuses it the rest.
+const EMP_READS = ["lib", "projects", "team", "former", "profiles", "assign", "meetings", "expenses"];
+const EMP_SAVES = ["assign", "meetings", "expenses", "profiles"];
+// The reminder opens once a day for each person on each computer.
+const seenKey = (account) => `sankalp:reminder:${account.id}`;
+const seenToday = (account) => { try { return localStorage.getItem(seenKey(account)) === todayISO(); } catch { return false; } };
+const markSeen = (account) => { try { localStorage.setItem(seenKey(account), todayISO()); } catch { /* it opens again, no harm */ } };
+const REFRESH_MS = 20000;
 
 function suggestOwner(name) {
   const n = name.toLowerCase();
@@ -3156,13 +3169,50 @@ function Main({ account, onSignOut }) {
   const [openStage, setOpenStage] = useState(null);
   const [alertOpen, setAlertOpen] = useState(false);
   const [letterFocus, setLetterFocus] = useState(null);
-  const first = useRef(true);
+  const [lettersWaiting, setLettersWaiting] = useState(0);
+  const [loadError, setLoadError] = useState("");
+  const [tries, setTries] = useState(0);
+  const [saving, setSaving] = useState("");        // "", "saving" or what went wrong
+  const isEmployee = account.role === "EMPLOYEE";
+
+  // Which piece of state each document is kept in.
+  const setters = {
+    lib: setLib, projects: setProjects, team: setTeam, former: setFormer, profiles: setProfiles, expenses: setExpenses,
+    rabills: setRabills, meetings: setMeetings, assign: setAssign, bills: setBills, mpr: setMpr, letters: setLetters,
+  };
+  const store = useRef(null);
+  if (!store.current) {
+    const nameOf = Object.fromEntries(Object.entries(K).map(([name, key]) => [key, name]));
+    store.current = createStorage({
+      api,
+      // Committed at once, so nothing is saved from a state that lacks it.
+      onRemote: (key, apply) => flushSync(() => setters[nameOf[key]]((cur) => apply(cur) ?? cur)),
+    });
+  }
+  const current = useRef({});
+  current.current = { lib, projects, team, former, profiles, expenses, rabills, meetings, assign, bills, mpr, letters };
+  const saves = isEmployee ? EMP_SAVES : Object.keys(setters);
+  const saveAll = async () => {
+    if (!ready) return;
+    const done = await Promise.allSettled(saves.map((name) => store.current.set(K[name], current.current[name])));
+    const bad = done.find((r) => r.status === "rejected");
+    setSaving(bad ? `Not saved yet: ${bad.reason.message}` : "");
+    return !bad;
+  };
+  const saveRef = useRef(saveAll);
+  saveRef.current = saveAll;
+  const refresh = () => store.current.refresh();
 
   useEffect(() => {
+    const loadKey = async (key, fb) => {
+      if (isEmployee && !EMP_READS.some((name) => K[name] === key)) return fb;
+      return (await store.current.get(key)) ?? fb;
+    };
     (async () => {
-      const [l, p, tm, a, b, seen, mp, fm, rb, mt, pf, ex, lt] = await Promise.all([
+      setLoadError("");
+      const [l, p, tm, a, b, mp, fm, rb, mt, pf, ex, lt] = await Promise.all([
         loadKey(K.lib, null), loadKey(K.projects, null), loadKey(K.team, null),
-        loadKey(K.assign, {}), loadKey(K.bills, {}), loadKey(K.seen, ""), loadKey(K.mpr, {}), loadKey(K.former, []), loadKey(K.rabills, {}), loadKey(K.meetings, {}), loadKey(K.profiles, {}),
+        loadKey(K.assign, {}), loadKey(K.bills, {}), loadKey(K.mpr, {}), loadKey(K.former, []), loadKey(K.rabills, {}), loadKey(K.meetings, {}), loadKey(K.profiles, {}),
         loadKey(K.expenses, []), loadKey(K.letters, {}),
       ]);
       setLib(l || { stages: DATA.stages, tasks: DATA.tasks });
@@ -3179,19 +3229,52 @@ function Main({ account, onSignOut }) {
       setLetters(lt || {});
       setOpenStage((l || DATA).stages[0].id);
       setReady(true);
-      if (seen !== todayISO()) setTimeout(() => setAlertOpen(true), 400);
-    })();
-  }, []);
+      if (!seenToday(account)) setTimeout(() => setAlertOpen(true), 400);
+    })().catch((e) => setLoadError(e.message || "The server did not answer"));
+  }, [tries]);
 
   useEffect(() => {
     if (!ready) return;
-    if (first.current) { first.current = false; return; }
-    const id = setTimeout(() => {
-      saveKey(K.lib, lib); saveKey(K.projects, projects); saveKey(K.team, team);
-      saveKey(K.assign, assign); saveKey(K.bills, bills); saveKey(K.mpr, mpr); saveKey(K.former, former); saveKey(K.rabills, rabills); saveKey(K.meetings, meetings); saveKey(K.profiles, profiles); saveKey(K.expenses, expenses); saveKey(K.letters, letters);
-    }, 500);
+    const id = setTimeout(() => saveRef.current(), 500);
     return () => clearTimeout(id);
   }, [lib, projects, team, assign, bills, mpr, former, rabills, meetings, profiles, expenses, letters, ready]);
+
+  // Bring in what others have saved, try again whatever could not be sent, and
+  // send the last half-second of typing when the page is left.
+  useEffect(() => {
+    if (!ready) return undefined;
+    let busy = false;
+    const sync = async () => {
+      if (busy || document.visibilityState === "hidden") return;
+      busy = true;
+      try { await saveRef.current(); await store.current.refresh(); } catch { /* the next round tries again */ } finally { busy = false; }
+    };
+    const leaving = () => { if (document.visibilityState === "hidden") saveRef.current(); else sync(); };
+    const id = setInterval(sync, REFRESH_MS);
+    window.addEventListener("focus", sync);
+    window.addEventListener("pagehide", leaving);
+    document.addEventListener("visibilitychange", leaving);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("focus", sync);
+      window.removeEventListener("pagehide", leaving);
+      document.removeEventListener("visibilitychange", leaving);
+    };
+  }, [ready]);
+
+  // Everybody with a login belongs in the team list, or their profile and their
+  // tasks are kept under a name the office never sees.
+  useEffect(() => {
+    if (!ready || isEmployee) return;
+    people.logins().then(({ users }) => {
+      const names = users.filter((u) => u.role === "EMPLOYEE" && u.active).map((u) => u.name);
+      setTeam((tm) => {
+        const left = current.current.former;
+        const add = names.filter((n) => !tm.includes(n) && !left.includes(n));
+        return add.length ? [...tm, ...add] : tm;
+      });
+    }).catch(() => {});
+  }, [ready]);
 
   const live = useMemo(() => treeOrder(projects.filter((p) => !p.archived)), [projects]);
   // The working tabs see only the projects still being produced; legacy ones are left to the
@@ -3225,7 +3308,7 @@ function Main({ account, onSignOut }) {
     const mprTask = lib.tasks.find((x) => x.mpr);
     if (!mprTask) return;
     const first = todayISO().slice(0, 8) + "01";
-    const due = addDays(first, 10);
+    const due = `${first.slice(0, 8)}${String(MPR_DUE_DAY).padStart(2, "0")}`;
     const closing = [];
     setAssign((m) => {
       let touched = false;
@@ -3245,7 +3328,7 @@ function Main({ account, onSignOut }) {
         out[key] = {
           ...cur, history: hist,
           owner: cur.owner || p.mprOwner || mprTask.owner || suggestOwner(mprTask.name) || "",
-          status: "In progress", given: first, days: 10, due, actual: "", remarks: "",
+          status: "In progress", given: first, days: MPR_DUE_DAY - 1, due, actual: "", remarks: "",
         };
         touched = true;
       });
@@ -3282,45 +3365,13 @@ function Main({ account, onSignOut }) {
     return `Removed ${stages} pre-loaded payment stages and ${items} excess entries.`;
   };
 
-  // rename a person everywhere their name is recorded
-  const renamePerson = (from, to) => {
-    if (!to || from === to) return;
-    setTeam((tm) => tm.map((x) => (x === from ? to : x)));
-    setFormer((f) => f.map((x) => (x === from ? to : x)));
-    setProfiles((pr) => {
-      if (!pr[from]) return pr;
-      const out = { ...pr, [to]: pr[from] };
-      delete out[from];
-      return out;
-    });
-    setAssign((m) => {
-      const out = {};
-      Object.entries(m).forEach(([k, v]) => {
-        out[k] = v.owner === from ? { ...v, owner: to } : v;
-      });
-      return out;
-    });
-    setMpr((m) => {
-      const out = {};
-      Object.entries(m).forEach(([k, v]) => { out[k] = v.owner === from ? { ...v, owner: to } : v; });
-      return out;
-    });
-    setProjects((ps) => ps.map((p) => ({
-      ...p,
-      mprOwner: p.mprOwner === from ? to : p.mprOwner,
-      teamLeader: p.teamLeader === from ? to : p.teamLeader,
-      excess: (p.excess || []).map((x) => ({ ...x, stages: (x.stages || []).map((s) => (s.owner === from ? { ...s, owner: to } : s)) })),
-    })));
-  };
-
-  // move someone out of the active list without losing their history
-  const retirePerson = (name) => {
-    setTeam((tm) => tm.filter((x) => x !== name));
-    setFormer((f) => (f.includes(name) ? f : [...f, name]));
-  };
-  const restorePerson = (name) => {
-    setFormer((f) => f.filter((x) => x !== name));
-    setTeam((tm) => (tm.includes(name) ? tm : [...tm, name]));
+  // Changes to who a person is reach their login, letters and documents together, so the
+  // server makes them. What is typed here goes first, and the result is fetched back.
+  const changePerson = async (change) => {
+    if (await saveAll() === false) throw new Error("Your last change is not saved yet — wait a moment and try again");
+    const result = await change();
+    await refresh();
+    return result;
   };
   const sortedTeam = useMemo(() => [...team].sort((a, b) => a.localeCompare(b)), [team]);
   const parents = useMemo(() => lib.tasks.filter((x) => !x.parent), [lib]);
@@ -3474,9 +3525,19 @@ function Main({ account, onSignOut }) {
     });
     return out;
   }, [projects, bills, rabills, assign]);
-  const overdue = allTasks.filter((r) => isOpen(r.status) && r.due && days(r.due) < 0);
-  const soon = allTasks.filter((r) => isOpen(r.status) && r.due && days(r.due) >= 0 && days(r.due) <= 7);
+  // an employee is reminded of their own work, not of the whole office's
+  const mineOnly = isEmployee ? allTasks.filter((r) => r.owner === account.name) : allTasks;
+  const overdue = mineOnly.filter((r) => isOpen(r.status) && r.due && days(r.due) < 0);
+  const soon = mineOnly.filter((r) => isOpen(r.status) && r.due && days(r.due) >= 0 && days(r.due) <= 7);
 
+  if (loadError) {
+    return (
+      <div style={{ font: `14px ${t.font}`, color: t.ink, padding: 40 }}>
+        <p style={{ marginTop: 0 }}>Your projects could not be loaded: {loadError}. Nothing has been changed.</p>
+        <button style={btnPrimary} onClick={() => setTries(tries + 1)}>Try again</button>
+      </div>
+    );
+  }
   if (!ready) return <div style={{ font: `14px ${t.font}`, color: t.ink3, padding: 40 }}>Loading your projects…</div>;
 
   // The server decides who this is; the app no longer keeps its own accounts.
@@ -3484,7 +3545,7 @@ function Main({ account, onSignOut }) {
   const user = { name: account.name, role: isEmp ? "employee" : "dgm" };
 
   const empTabs = [
-    ["mytasks", "My tasks"], ["myletters", "My letters"], ["visits", "Visits & meetings"], ["expenses", "Expenses"], ["me", "My profile"],
+    ["mytasks", "My tasks"], ["myletters", lettersWaiting ? `My letters (${lettersWaiting})` : "My letters"], ["visits", "Visits & meetings"], ["expenses", "Expenses"], ["me", "My profile"],
   ];
   const dgmTabs = [
     ["dashboard", "All projects"], ["project", "Stage checklist"], ["tasks", "Task follow-up"],
@@ -3506,13 +3567,13 @@ function Main({ account, onSignOut }) {
             <div style={{ fontSize: 17, fontWeight: 700 }}>DPR Control</div>
             <div style={{ fontSize: 12, opacity: 0.75 }}>{live.length} live projects</div>
             <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
-              <button onClick={() => setAlertOpen(true)} style={{ background: overdue.length || bgAlerts.length || eotAlerts.length || momAlerts.length || letterAlerts.length ? t.red : "rgba(255,255,255,.14)", color: "#fff", border: "none", padding: "5px 12px", borderRadius: 3, fontSize: 12, cursor: "pointer", fontWeight: 600 }}>
-                {overdue.length} overdue · {soon.length} due soon{bgAlerts.length ? ` · ${bgAlerts.length} BG expiring` : ""}{eotAlerts.length ? ` · ${eotAlerts.length} EOT` : ""}{momAlerts.length ? ` · ${momAlerts.length} MOM` : ""}{letterAlerts.length ? ` · ${letterAlerts.length} to reply` : ""}{claimAlerts.length ? ` · ${claimAlerts.length} to bill` : ""}
+              <button onClick={() => setAlertOpen(true)} style={{ background: overdue.length || (!isEmp && (bgAlerts.length || eotAlerts.length || momAlerts.length || letterAlerts.length)) ? t.red : "rgba(255,255,255,.14)", color: "#fff", border: "none", padding: "5px 12px", borderRadius: 3, fontSize: 12, cursor: "pointer", fontWeight: 600 }}>
+                {overdue.length} overdue · {soon.length} due soon{!isEmp && <>{bgAlerts.length ? ` · ${bgAlerts.length} BG expiring` : ""}{eotAlerts.length ? ` · ${eotAlerts.length} EOT` : ""}{momAlerts.length ? ` · ${momAlerts.length} MOM` : ""}{letterAlerts.length ? ` · ${letterAlerts.length} to reply` : ""}{claimAlerts.length ? ` · ${claimAlerts.length} to bill` : ""}</>}
               </button>
               <span style={{ fontSize: 12, opacity: 0.85 }}>{user.name}{isEmp ? "" : " · DGM"}</span>
-              <button onClick={onSignOut}
+              <button onClick={async () => { await saveAll(); onSignOut(); }}
                 style={{ background: "rgba(255,255,255,.14)", color: "#fff", border: "none", padding: "5px 12px", borderRadius: 3, fontSize: 12, cursor: "pointer" }}>Sign out</button>
-              <button onClick={() => exportAll({ lib, projects, team, assign, bills, mpr, former, rabills, meetings, profiles, expenses, letters })} style={{ background: "rgba(255,255,255,.14)", color: "#fff", border: "none", padding: "5px 12px", borderRadius: 3, fontSize: 12, cursor: "pointer" }}>Back up</button>
+              {!isEmp && <button onClick={() => exportAll({ lib, projects, team, assign, bills, mpr, former, rabills, meetings, profiles, expenses, letters })} style={{ background: "rgba(255,255,255,.14)", color: "#fff", border: "none", padding: "5px 12px", borderRadius: 3, fontSize: 12, cursor: "pointer" }}>Back up</button>}
             </div>
           </div>
           <div style={{ display: "flex", gap: 2, marginTop: 12, flexWrap: "wrap" }}>
@@ -3524,7 +3585,14 @@ function Main({ account, onSignOut }) {
       </div>
 
       <div style={{ padding: "18px 22px 60px", maxWidth: 1500, margin: "0 auto" }}>
-        {view === "dashboard" && !isEmp && <PendingLetters onOpen={(f) => { setLetterFocus(f); setView("letters"); }} />}
+        {saving && (
+          <div role="alert" style={{ background: t.redSoft, color: t.red, border: `1px solid ${t.rule}`, borderRadius: 4, padding: "8px 12px", fontSize: 13, marginBottom: 12, display: "flex", gap: 10, alignItems: "center" }}>
+            <span style={{ flex: 1 }}>{saving}. Keep this page open — it will try again by itself.</span>
+            <button style={btn} onClick={() => saveAll()}>Try now</button>
+          </div>
+        )}
+        {isEmp && view !== "myletters" && <MyLettersNotice onCount={setLettersWaiting} onOpen={() => setView("myletters")} show={view === "mytasks"} />}
+        {view === "dashboard" && !isEmp && <PendingLetters repliesOnly onOpen={(f) => { setLetterFocus(f); setView("letters"); }} />}
         {view === "dashboard" && <Dashboard stages={lib.stages} bills={bills} rabills={rabills} running={allTasks.filter((r) => r.status === "In progress")} projects={active} legacyList={legacyList} countsFor={countsFor} overdue={overdue} soon={soon} onOpen={(p) => { setActiveProject(p.id); setView("project"); }} />}
         {view === "project" && <ProjectView {...{ lib, parents, kids, projects: active, setProjects, bills, activeProject, setActiveProject, openStage, setOpenStage, ax, setAx, team: sortedTeam, countsFor }} />}
         {view === "tasks" && <TaskBoard rows={allTasks} team={sortedTeam} projects={active} setAx={setAx} />}
@@ -3538,16 +3606,16 @@ function Main({ account, onSignOut }) {
         {view === "me" && <MyProfile me={user.name} profiles={profiles} setProfiles={setProfiles} tasks={allTasks} />}
         {view === "expenses" && <Expenses me={user.name} isEmp={isEmp} projects={live} meetings={meetings} expenses={expenses} setExpenses={setExpenses} />}
         {view === "letters" && <LetterRegister focus={letterFocus} onFocusUsed={() => setLetterFocus(null)} />}
-        {view === "myletters" && <MyLetters />}
-        {view === "setup" && <Setup {...{ projects, setProjects, team, setTeam, former, profiles, setProfiles, renamePerson, retirePerson, restorePerson, lib, setLib, tasks: allTasks, onClearSeed, onImport: (d) => { if (d.lib) setLib(d.lib); if (d.projects) setProjects(d.projects); if (d.team) setTeam(d.team); if (d.assign) setAssign(d.assign); if (d.bills) setBills(d.bills); if (d.mpr) setMpr(d.mpr); if (d.former) setFormer(d.former); if (d.rabills) setRabills(d.rabills); if (d.meetings) setMeetings(d.meetings); if (d.profiles) setProfiles(d.profiles); if (d.expenses) setExpenses(d.expenses); if (d.letters) setLetters(d.letters); } }} />}
+        {view === "myletters" && <MyLetters onCount={setLettersWaiting} />}
+        {view === "setup" && <Setup {...{ projects, setProjects, team, setTeam, former, profiles, setProfiles, changePerson, me: account, lib, setLib, tasks: allTasks, onClearSeed, onImport: (d) => { if (d.lib) setLib(d.lib); if (d.projects) setProjects(d.projects); if (d.team) setTeam(d.team); if (d.assign) setAssign(d.assign); if (d.bills) setBills(d.bills); if (d.mpr) setMpr(d.mpr); if (d.former) setFormer(d.former); if (d.rabills) setRabills(d.rabills); if (d.meetings) setMeetings(d.meetings); if (d.profiles) setProfiles(d.profiles); if (d.expenses) setExpenses(d.expenses); if (d.letters) setLetters(d.letters); } }} />}
       </div>
 
       {alertOpen && (
-        <Modal title="Pending work" onClose={() => { setAlertOpen(false); saveKey(K.seen, todayISO()); }}>
-          <AlertBody overdue={overdue} soon={soon} bgAlerts={bgAlerts} eotAlerts={eotAlerts} momAlerts={momAlerts} claimAlerts={claimAlerts} letterAlerts={letterAlerts} />
+        <Modal title="Pending work" onClose={() => { setAlertOpen(false); markSeen(account); }}>
+          <AlertBody overdue={overdue} soon={soon} {...(isEmp ? {} : { bgAlerts, eotAlerts, momAlerts, claimAlerts, letterAlerts })} />
           <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
-            <button style={btnPrimary} onClick={() => { setAlertOpen(false); setView("tasks"); saveKey(K.seen, todayISO()); }}>Go to task follow-up</button>
-            <button style={btn} onClick={() => { setAlertOpen(false); saveKey(K.seen, todayISO()); }}>Don't show again today</button>
+            <button style={btnPrimary} onClick={() => { setAlertOpen(false); setView(isEmp ? "mytasks" : "tasks"); markSeen(account); }}>Go to task follow-up</button>
+            <button style={btn} onClick={() => { setAlertOpen(false); markSeen(account); }}>Don't show again today</button>
           </div>
         </Modal>
       )}
@@ -3860,6 +3928,7 @@ function AssignCells({ r, onPatch, team, suggest, clerical, defaults }) {
       <td style={{ padding: 4, verticalAlign: "top" }}>
         <select value={r.owner || ""} onChange={(e) => onPatch({ owner: e.target.value })} style={sm}>
           <option value="">{dft.owner ? `— ${dft.owner} (standard)` : suggest ? `— ${suggest} (suggested)` : "— unassigned"}</option>
+          {r.owner && !team.includes(r.owner) && <option value={r.owner}>{r.owner} (left)</option>}
           {team.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
       </td>
@@ -4364,6 +4433,10 @@ function BillsView({ projects, setProjects, bills, setBills, rabills, lib, ax, s
 
       <div style={{ marginBottom: 16 }}>
         <Securities p={p} onPatch={upd} />
+      </div>
+
+      <div style={{ marginBottom: 16 }}>
+        <ContractDetails key={p.id} p={p} onPatch={upd} team={team} />
       </div>
 
       <Panel title="RA bill schedule"
@@ -4894,7 +4967,7 @@ function TaskPicker({ lib, extras, selected, onClose, onSave }) {
 /* ---------- site visits & project meetings ---------- */
 const VISIT_KINDS = ["Site visit", "Reconnaissance survey", "Project meeting", "Client meeting", "Joint inspection", "Public consultation"];
 function Visits({ projects, meetings, setMeetings, team, me, focus, setFocus }) {
-  const ownVisit = (m) => !me || m.by === me || (m.attendees || "").includes(me);
+  const ownVisit = (m) => !me || m.by === me || hasName(m.attendees, me);
   const pid = focus || "";
   const setPid = setFocus;
   const [edit, setEdit] = useState(null);
@@ -6305,7 +6378,7 @@ function Expenses({ me, isEmp, projects, meetings, expenses, setExpenses }) {
 
   const visits = [];
   projects.forEach((p) => (meetings[p.id] || []).forEach((m) => {
-    if (isEmp && !(m.attendees || "").includes(me) && m.by !== me) return;
+    if (isEmp && !hasName(m.attendees, me) && m.by !== me) return;
     visits.push({ p, m });
   }));
 
@@ -6512,7 +6585,7 @@ function Expenses({ me, isEmp, projects, meetings, expenses, setExpenses }) {
 /* ---------- my profile (employee) ---------- */
 function MyProfile({ me, profiles, setProfiles, tasks }) {
   const p = (profiles || {})[me] || {};
-  const patch = (o) => setProfiles({ ...(profiles || {}), [me]: { ...p, ...o } });
+  const patch = (o) => setProfiles((all) => ({ ...(all || {}), [me]: { ...((all || {})[me] || {}), ...o } }));
   const rating = ratingsFrom(tasks.filter((r) => r.owner === me))[me];
   return (
     <ProfileModalInline name={me} profile={p} onPatch={patch} tasks={tasks} rating={rating} />
@@ -6538,7 +6611,7 @@ function ProfileModalInline({ name, profile, onPatch, tasks, rating }) {
         </div>
       </div>
       <div style={{ display: "grid", gap: 8, marginTop: 12, maxWidth: 520 }}>
-        {[...PROFILE_FIELDS, ["acNo", "Account no.", "text"]].map(([k, lbl, type]) => (
+        {PROFILE_FIELDS.map(([k, lbl, type]) => (
           <label key={k} style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 12 }}>
             <span style={{ width: 170, color: t.ink3 }}>{lbl}</span>
             <input type={type} value={p[k] ?? ""} placeholder="not provided" onChange={(e) => onPatch({ [k]: e.target.value })} style={{ ...inputStyle, flex: 1 }} />
@@ -7000,9 +7073,9 @@ function LetterForm({ l, p, list, team, me, isEmp, onPatch, onLog, onCategory, o
 }
 
 /* ---------- setup ---------- */
-function Setup({ projects, setProjects, team, setTeam, former, profiles, setProfiles, renamePerson, retirePerson, restorePerson, lib, setLib, tasks, onImport, onClearSeed }) {
+function Setup({ projects, setProjects, team, setTeam, former, profiles, setProfiles, changePerson, me, lib, setLib, tasks, onImport, onClearSeed }) {
   const [tab, setTab] = useState("projects");
-  const subTabs = [["projects", "Projects"], ["team", "Team"], ["library", "Activity list"], ["data", "Backup"]];
+  const subTabs = [["projects", "Projects"], ["team", "Team"], ["logins", "Logins"], ["library", "Activity list"], ["data", "Backup"]];
   return (
     <div>
       <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
@@ -7011,7 +7084,8 @@ function Setup({ projects, setProjects, team, setTeam, former, profiles, setProf
         ))}
       </div>
       {tab === "projects" && <ProjectsSetup projects={projects} setProjects={setProjects} />}
-      {tab === "team" && <TeamSetup team={team} setTeam={setTeam} former={former} profiles={profiles} setProfiles={setProfiles} renamePerson={renamePerson} retirePerson={retirePerson} restorePerson={restorePerson} tasks={tasks} />}
+      {tab === "team" && <TeamSetup team={team} setTeam={setTeam} former={former} profiles={profiles} setProfiles={setProfiles} changePerson={changePerson} tasks={tasks} />}
+      {tab === "logins" && <Logins team={team} former={former} me={me} changePerson={changePerson} />}
       {tab === "library" && <LibrarySetup lib={lib} setLib={setLib} team={team} />}
       {tab === "data" && <DataSetup onImport={onImport} onClearSeed={onClearSeed} />}
     </div>
@@ -7225,9 +7299,10 @@ const PROFILE_FIELDS = [
   ["education", "Education", "text"],
   ["passing", "Month & year of passing", "month"],
   ["doj", "Date of joining", "date"],
+  ["acNo", "Account no.", "text"],
 ];
 // Fields that only make sense for someone on the payroll
-const INTERNAL_ONLY = ["education", "passing", "doj"];
+const INTERNAL_ONLY = ["education", "passing", "doj", "acNo"];
 const isExternal = (p) => !!(p && p.external);
 const initials = (n) => String(n || "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const avatarHue = (n) => {
@@ -7266,8 +7341,8 @@ const ratingsFrom = (tasks) => {
   tasks.forEach((r) => {
     if (r.act && r.act.clerical) return;
     const hist = (r.history || []).filter((h) => (h.status === "Submitted" || h.status === "Approved") && h.due && h.actual);
-    if (hist.length) hist.forEach((h) => add(h.by || r.owner, netDelay(r, h.due, h.actual)));
-    else if (DONE(r.status) && r.due && r.actual) add(r.owner, netDelay(r));
+    if (hist.length) hist.forEach((h) => add(h.by || r.doneBy || r.owner, netDelay(r, h.due, h.actual)));
+    else if (DONE(r.status) && r.due && r.actual) add(r.doneBy || r.owner, netDelay(r));
   });
   const out = {};
   Object.entries(acc).forEach(([k, v]) => (out[k] = { ...v, avg: v.sum / v.n }));
@@ -7359,7 +7434,13 @@ function ProfileModal({ name, profile, onPatch, onClose, tasks, rating, gone }) 
   );
 }
 
-function TeamSetup({ team, setTeam, former, profiles, setProfiles, renamePerson, retirePerson, restorePerson, tasks }) {
+function TeamSetup({ team, setTeam, former, profiles, setProfiles, changePerson, tasks }) {
+  const [leaving, setLeaving] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const act = async (change, said) => {
+    setNotice(null);
+    try { await changePerson(change); setNotice({ text: said }); } catch (e) { setNotice({ text: e.message, bad: true }); }
+  };
   const [member, setMember] = useState("");
   const [addExt, setAddExt] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -7371,7 +7452,7 @@ function TeamSetup({ team, setTeam, former, profiles, setProfiles, renamePerson,
   const load = (m) => tasks.filter((r) => r.owner === m && isOpen(r.status)).length;
   const doneBy = (m) => tasks.filter((r) => r.owner === m && !isOpen(r.status)).length;
   const prof = (m) => (profiles || {})[m] || {};
-  const patchProf = (m, o) => setProfiles({ ...(profiles || {}), [m]: { ...prof(m), ...o } });
+  const patchProf = (m, o) => setProfiles((all) => ({ ...(all || {}), [m]: { ...((all || {})[m] || {}), ...o } }));
   const th = { padding: "6px 8px", fontSize: 11, color: t.ink3, textAlign: "left", fontWeight: 600 };
   const cell = { padding: "6px 8px", fontSize: 12 };
   const dash = <span style={{ color: t.ink3 }}>—</span>;
@@ -7429,21 +7510,19 @@ function TeamSetup({ team, setTeam, former, profiles, setProfiles, renamePerson,
         <td style={{ padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
           {editing === m ? (
             <>
-              <button style={btn} onClick={() => { if (draft.trim()) renamePerson(m, draft.trim()); setEditing(null); }}>Save</button>
+              <button style={btn} onClick={() => { const to = draft.trim(); setEditing(null); if (to && to !== m) act(() => people.rename(m, to), `${m} is now ${to} everywhere, the login included.`); }}>Save</button>
               <button style={{ ...btn, marginLeft: 4 }} onClick={() => setEditing(null)}>Cancel</button>
             </>
           ) : gone ? (
             <>
               <button style={btn} onClick={() => setViewing(m)}>Profile</button>
-              <button style={{ ...btn, marginLeft: 4 }} onClick={() => restorePerson(m)}>Bring back</button>
+              <button style={{ ...btn, marginLeft: 4 }} onClick={() => act(() => people.back(m), `${m} is back in the team, and their login works again.`)}>Bring back</button>
             </>
           ) : (
             <>
               <button style={btn} onClick={() => setViewing(m)}>Profile</button>
               <button style={{ ...btn, marginLeft: 4 }} onClick={() => { setEditing(m); setDraft(m); }}>Rename</button>
-              <ConfirmButton label="Mark as left" style={{ marginLeft: 4, color: t.ink2 }}
-                confirmLabel={load(m) ? `${load(m)} open — still remove?` : "Sure? Tap again"}
-                onConfirm={() => retirePerson(m)} />
+              <button style={{ ...btn, marginLeft: 4 }} onClick={() => setLeaving(m)}>Replace / left</button>
             </>
           )}
         </td>
@@ -7453,6 +7532,13 @@ function TeamSetup({ team, setTeam, former, profiles, setProfiles, renamePerson,
 
   return (
     <div>
+      {notice && (
+        <div role="status" style={{ background: notice.bad ? t.redSoft : t.greenSoft, color: notice.bad ? t.red : t.green, borderRadius: 4, padding: "8px 12px", fontSize: 13, marginBottom: 12 }}>{notice.text}</div>
+      )}
+      {leaving && (
+        <ReplacePerson name={leaving} open={load(leaving)} team={team} changePerson={changePerson}
+          onClose={() => setLeaving(null)} onDone={(text) => { setLeaving(null); setNotice({ text }); }} />
+      )}
       <Panel title="Team"
         note="Tap a name to fill in their profile; the details show here once saved. Mark anyone from outside the organisation as external — they can still hold tasks, but experience and rating do not apply to them. Rating comes from how late the submission was against its due date: same day or early scores 5, one to three days late 4, four to six 3, seven to nine 2, ten or more 1.">
         <div style={{ overflowX: "auto" }}>

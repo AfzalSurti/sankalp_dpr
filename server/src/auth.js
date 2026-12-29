@@ -56,6 +56,7 @@ export async function authenticate(req, res, next) {
 
   req.user = session.user;
   req.token = token;
+  req.sessionId = session.id;
   return next();
 }
 

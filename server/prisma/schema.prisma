@@ -128,10 +128,27 @@ model LetterProject {
 
   linkedProject Project?      @relation(fields: [linkedProjectId], references: [id], onDelete: SetNull)
   letters       LetterEntry[]
+  files         RegisterFile[]
 
   @@unique([projectNumber, projectCode])
   @@index([shortName])
   @@index([linkedProjectId])
+}
+
+// The RFP and other papers kept with a register, for whoever writes its letters.
+model RegisterFile {
+  id              String   @id @default(cuid())
+  letterProjectId String
+  name            String
+  mime            String
+  size            Int
+  data            Bytes
+  uploadedBy      String   @default("")
+  createdAt       DateTime @default(now())
+
+  letterProject LetterProject @relation(fields: [letterProjectId], references: [id], onDelete: Cascade)
+
+  @@index([letterProjectId])
 }
 
 model LetterEntry {

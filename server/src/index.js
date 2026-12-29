@@ -12,6 +12,8 @@ import { prisma } from './db.js';
 import { router as authRoutes } from './routes/auth.js';
 import { router as stateRoutes } from './routes/state.js';
 import { router as letterRoutes } from './routes/letters.js';
+import { router as peopleRoutes } from './routes/people.js';
+import { router as fileRoutes } from './routes/files.js';
 import { catchAsync, wrapHandler } from './lib/catchAsync.js';
 
 // A stray rejection must be logged, not take the API down for everyone.
@@ -44,7 +46,9 @@ app.get('/api/health', wrapHandler(async (_req, res) => {
 
 app.use('/api/auth', catchAsync(authRoutes));
 app.use('/api/state', catchAsync(stateRoutes));
+app.use('/api/people', catchAsync(peopleRoutes));
 app.use('/api/letter-numbering', catchAsync(letterRoutes));
+app.use('/api/letter-numbering', catchAsync(fileRoutes));
 
 // The built front end is served from the same origin, so the session cookie
 // needs no cross-site handling.

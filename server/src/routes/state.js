@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma, audit } from '../db.js';
 import { authenticate, isAdmin } from '../auth.js';
+import { saveDocument } from '../lib/documents.js';
 
 export const router = Router();
 
@@ -51,6 +52,13 @@ router.get('/', authenticate, async (req, res) => {
   return res.json({ state: out });
 });
 
+/** Only the version numbers, so an open page can tell cheaply what has moved on. */
+router.get('/versions', authenticate, async (req, res) => {
+  const rows = await prisma.appState.findMany({ select: { key: true, version: true } });
+  const visible = isAdmin(req.user) ? rows : rows.filter((r) => EMPLOYEE_READABLE.has(r.key));
+  return res.json({ versions: Object.fromEntries(visible.map((r) => [r.key, r.version])) });
+});
+
 router.get('/:key', authenticate, async (req, res) => {
   const { key } = req.params;
   if (!keyAllowed(key)) return res.status(400).json({ error: 'Unknown document' });
@@ -77,39 +85,24 @@ router.put('/:key', authenticate, async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'A document and its version are required' });
   if (parsed.data.data === undefined) return res.status(400).json({ error: 'A document is required' });
 
-  const current = await prisma.appState.findUnique({ where: { key } });
-  const expected = parsed.data.version;
-
-  if (current && expected !== undefined && expected !== current.version) {
+  const expected = parsed.data.version ?? 0;
+  const version = await prisma.$transaction((tx) => saveDocument(tx, {
+    key, data: parsed.data.data, expected, userId: req.user.id,
+  }));
+  if (version === null) {
     // Somebody else saved while this client was editing. Hand back what is
     // stored so the caller can merge rather than clobber.
+    const current = await prisma.appState.findUnique({ where: { key } });
     return res.status(409).json({
       error: 'Somebody else saved this while you were working',
       key,
-      currentVersion: current.version,
+      currentVersion: current?.version ?? 0,
       yourVersion: expected,
-      data: current.data,
-      updatedAt: current.updatedAt,
+      data: current?.data ?? null,
+      updatedAt: current?.updatedAt,
     });
   }
-
-  const nextVersion = (current?.version ?? 0) + 1;
-  const [saved] = await prisma.$transaction([
-    prisma.appState.upsert({
-      where: { key },
-      create: { key, data: parsed.data.data, version: nextVersion, updatedBy: req.user.id },
-      update: { data: parsed.data.data, version: nextVersion, updatedBy: req.user.id },
-    }),
-    prisma.appStateRevision.create({
-      data: { key, version: nextVersion, data: parsed.data.data, updatedBy: req.user.id },
-    }),
-    // Keep a rolling window of revisions rather than every save for ever.
-    prisma.appStateRevision.deleteMany({
-      where: { key, version: { lt: nextVersion - 50 } },
-    }),
-  ]);
-
-  return res.json({ key, version: saved.version, updatedAt: saved.updatedAt });
+  return res.json({ key, version });
 });
 
 /** A snapshot of everything, for the Setup tab's backup button. */

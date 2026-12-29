@@ -8,9 +8,9 @@ const FIRST = 8;
 /**
  * Letters waiting for a reply across every register, the most overdue first, so
  * nobody has to open each project to find them, under the replies just sent in.
- * Shows nothing when there is neither.
+ * Shows nothing when there is neither; `repliesOnly` leaves out the waiting ones.
  */
-export default function PendingLetters({ onOpen }) {
+export default function PendingLetters({ onOpen, repliesOnly = false }) {
   const [rows, setRows] = useState([]);
   const [submitted, setSubmitted] = useState([]);
   const [error, setError] = useState('');
@@ -28,7 +28,7 @@ export default function PendingLetters({ onOpen }) {
       onSeen={(id) => setSubmitted((list) => list.filter((r) => r.id !== id))}
     />
   );
-  if (!rows.length) return replies;
+  if (repliesOnly || !rows.length) return replies;
 
   const late = rows.filter((r) => r.deadline?.daysLeft < 0).length;
   return (

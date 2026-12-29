@@ -6,6 +6,7 @@ import {
   authenticate, checkPassword, hashPassword, issueSession, revokeSession,
   requireAdmin, isAdmin, COOKIE, cookieOptions,
 } from '../auth.js';
+import { addLogin, renamePerson, claimLetters, PeopleError } from '../lib/people.js';
 
 export const router = Router();
 
@@ -79,7 +80,7 @@ router.post('/change-password', authenticate, async (req, res) => {
   });
   // every other session of this user is dropped, in case one is not theirs
   await prisma.session.updateMany({
-    where: { userId: req.user.id, revokedAt: null, NOT: { tokenHash: undefined } },
+    where: { userId: req.user.id, revokedAt: null, NOT: { id: req.sessionId } },
     data: { revokedAt: new Date() },
   });
   await audit({ userId: req.user.id, action: 'password.changed', entity: 'User', entityId: req.user.id, ip: req.ip });
@@ -97,33 +98,37 @@ router.get('/users', authenticate, requireAdmin, async (_req, res) => {
 });
 
 const newUser = z.object({
-  email: z.string().trim().toLowerCase().email(),
-  name: z.string().trim().min(1),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  name: z.string().trim().min(1, 'A name is required'),
   role: z.enum(['ADMIN', 'PMO', 'EMPLOYEE']).default('EMPLOYEE'),
-  password: z.string().min(10),
+  password: z.string().min(10, 'Use at least 10 characters for the password'),
+  mustChangePw: z.boolean().default(true),
 });
+
+const fail = (res, e) => {
+  if (e instanceof PeopleError) return res.status(e.code).json({ error: e.message });
+  if (e?.code === 'P2002') return res.status(409).json({ error: 'Somebody already uses that email address' });
+  throw e;
+};
 
 router.post('/users', authenticate, requireAdmin, async (req, res) => {
   const parsed = newUser.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
-  const exists = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-  if (exists) return res.status(409).json({ error: 'Somebody already uses that email address' });
-
-  const user = await prisma.user.create({
-    data: {
-      email: parsed.data.email, name: parsed.data.name, role: parsed.data.role,
-      passwordHash: await hashPassword(parsed.data.password), mustChangePw: true,
-    },
-  });
-  await audit({ userId: req.user.id, action: 'user.created', entity: 'User', entityId: user.id, detail: { email: user.email, role: user.role }, ip: req.ip });
-  return res.status(201).json({ user: publicUser(user) });
+  try {
+    const user = await addLogin(req.user, parsed.data);
+    await audit({ userId: req.user.id, action: 'user.created', entity: 'User', entityId: user.id, detail: { email: user.email, role: user.role }, ip: req.ip });
+    return res.status(201).json({ user: publicUser(user), letters: user.letters });
+  } catch (e) { return fail(res, e); }
 });
 
 const userPatch = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address').optional(),
   name: z.string().trim().min(1).optional(),
   role: z.enum(['ADMIN', 'PMO', 'EMPLOYEE']).optional(),
   active: z.boolean().optional(),
-  password: z.string().min(10).optional(),
+  password: z.string().min(10, 'Use at least 10 characters for the password').optional(),
+  // with a new password: must they choose their own at the next sign-in?
+  mustChangePw: z.boolean().optional(),
 });
 
 router.patch('/users/:id', authenticate, requireAdmin, async (req, res) => {
@@ -138,14 +143,29 @@ router.patch('/users/:id', authenticate, requireAdmin, async (req, res) => {
     if (admins <= 1) return res.status(409).json({ error: 'This is the only administrator — promote somebody else first' });
   }
 
-  const data = { ...parsed.data };
-  if (data.password) {
-    data.passwordHash = await hashPassword(data.password);
-    data.mustChangePw = true;
-    delete data.password;
-    await prisma.session.updateMany({ where: { userId: target.id, revokedAt: null }, data: { revokedAt: new Date() } });
+  if (target.id === req.user.id && (parsed.data.active === false || (parsed.data.role && parsed.data.role !== target.role))) {
+    return res.status(409).json({ error: 'You cannot switch off or change the role of the login you are signed in with' });
+  }
+
+  const { name, password, mustChangePw, ...data } = parsed.data;
+  if (data.email && data.email !== target.email && await prisma.user.findUnique({ where: { email: data.email } })) {
+    return res.status(409).json({ error: 'Somebody already uses that email address' });
+  }
+  try {
+    // the name is what ties a person to their work, so it changes everywhere
+    if (name && name !== target.name) await renamePerson(req.user, target.name, name);
+  } catch (e) { return fail(res, e); }
+  if (password) {
+    data.passwordHash = await hashPassword(password);
+    data.mustChangePw = mustChangePw ?? true;
   }
   const user = await prisma.user.update({ where: { id: target.id }, data });
+  if (password || data.active === false) {
+    await prisma.session.updateMany({
+      where: { userId: target.id, revokedAt: null, NOT: { id: req.sessionId } }, data: { revokedAt: new Date() },
+    });
+  }
+  if (data.active) await claimLetters(user);
   await audit({ userId: req.user.id, action: 'user.updated', entity: 'User', entityId: user.id, detail: Object.keys(parsed.data), ip: req.ip });
   return res.json({ user: publicUser(user) });
 });

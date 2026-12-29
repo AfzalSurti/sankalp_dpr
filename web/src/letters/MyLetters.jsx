@@ -9,7 +9,7 @@ const ACTION_LABEL = { FOLLOW_UP: 'Follow Up', REPLY: 'Reply' };
  * What one person has been asked to deal with. Sending the reply is what closes
  * the letter — there is no second step and nothing to wait for afterwards.
  */
-export default function MyLetters() {
+export default function MyLetters({ onCount }) {
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
@@ -19,8 +19,9 @@ export default function MyLetters() {
     try {
       const { letters: list } = await api.myPending();
       setRows(list);
+      onCount?.(list.length);
     } catch (e) { setError(e.message); } finally { setLoading(false); }
-  }, []);
+  }, [onCount]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -83,11 +84,45 @@ export default function MyLetters() {
                 Open the letter
               </a>
             )}
+            {(l.letterProject?.files ?? []).map((f) => (
+              <a key={f.id} href={api.fileUrl(f.id)} target="_blank" rel="noreferrer" style={{ ...btn, textDecoration: 'none', display: 'inline-block', margin: '0 0 10px 6px' }}>
+                {f.name}
+              </a>
+            ))}
             <ReplyForm letter={l} onSent={sent} />
           </div>
         ))}
       </Panel>
     </>
+  );
+}
+
+/**
+ * Tells somebody on their first page that letters are waiting for them. It
+ * looks again every minute, so a letter referred now shows without reloading.
+ */
+export function MyLettersNotice({ show, onCount, onOpen }) {
+  const [rows, setRows] = useState([]);
+  useEffect(() => {
+    const look = () => api.myPending().then(({ letters: list }) => { setRows(list); onCount(list.length); }).catch(() => {});
+    look();
+    const id = setInterval(look, 60000);
+    return () => clearInterval(id);
+  }, [onCount]);
+  if (!show || !rows.length) return null;
+  return (
+    <Panel title={`Letters waiting for your reply — ${rows.length}`} accent={t.amber}
+      right={<button style={btnPrimary} onClick={onOpen}>Open and reply</button>}>
+      {rows.slice(0, 5).map((l) => (
+        <div key={l.id} style={{ display: 'flex', gap: 10, padding: '6px 0', borderTop: `1px solid ${t.rule}`, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 }}>
+          <strong style={{ width: 190 }}>{l.letterProject.shortName}</strong>
+          <Pill fg={t.deep} bg={t.deepSoft}>Sr. {l.serialLabel}</Pill>
+          <span style={{ flex: 1, minWidth: 220 }}>{l.sentBy || '—'} · {l.subject || '(no subject)'}</span>
+          <DeadlinePill deadline={l.deadline} />
+        </div>
+      ))}
+      {rows.length > 5 && <div style={{ fontSize: 12, color: t.ink3, marginTop: 4 }}>and {rows.length - 5} more</div>}
+    </Panel>
   );
 }
 

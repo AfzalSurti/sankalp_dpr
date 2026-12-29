@@ -5,6 +5,7 @@ import {
   readOutwardSequence, outwardSequenceOf, outwardSequencesOf,
   sortOrderBetween, planOutwardSequences, formatSerialList,
 } from './numbering.js';
+import { loginNamed } from './people.js';
 import { healReplyLinks, resolveReplyFields, resolveActionFields, parseLetterDate, isAwaiting, restartsReplyClock, resolveSubmission } from './letterRules.js';
 
 export class LetterError extends Error {
@@ -124,7 +125,8 @@ export async function addLetter(letterProjectId, input = {}, opts = {}) {
   const reply = resolveReplyFields({ category, needsReply: input.needsReply ?? null, repliedAt: null });
   const action = resolveActionFields({ category, actionType: input.actionType ?? null, current: {} });
 
-  const referredToUserId = input.referredToUserId || null;
+  // a typed name that has a login means that person, or they would never see it
+  const referredToUserId = input.referredToUserId || (await loginNamed(input.referredTo))?.id || null;
   let referredTo = String(input.referredTo ?? '').trim();
   if (referredToUserId) {
     const u = await prisma.user.findUnique({ where: { id: referredToUserId }, select: { name: true } });
@@ -202,7 +204,7 @@ export async function updateLetter(letterId, input = {}) {
   if (input.letterLinkUrl !== undefined) data.letterLinkUrl = input.letterLinkUrl || null;
 
   if (input.referredToUserId !== undefined) {
-    data.referredToUserId = input.referredToUserId || null;
+    data.referredToUserId = input.referredToUserId || (await loginNamed(input.referredTo))?.id || null;
     if (data.referredToUserId) {
       const u = await prisma.user.findUnique({ where: { id: data.referredToUserId }, select: { name: true } });
       if (!u) throw bad('The person this is referred to no longer has an account');

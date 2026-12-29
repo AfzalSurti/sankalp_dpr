@@ -11,12 +11,12 @@ const BASE = import.meta.env.VITE_API_BASE || '/api';
 let onUnauthorised = () => {};
 export const setUnauthorisedHandler = (fn) => { onUnauthorised = fn; };
 
-async function request(path, { method = 'GET', body, signal } = {}) {
+async function request(path, { method = 'GET', body, file, signal } = {}) {
   const res = await fetch(`${BASE}${path}`, {
     method,
     credentials: 'include',
-    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : file ? { 'Content-Type': 'application/octet-stream' } : {},
+    body: body === undefined ? file : JSON.stringify(body),
     signal,
   });
 
@@ -68,63 +68,17 @@ export const auth = {
   changePassword: (currentPassword, newPassword) => api.post('/auth/change-password', { currentPassword, newPassword }),
 };
 
-/* ---------------- the operational app's documents ---------------- */
+/* ---------------- logins, and who does whose work ---------------- */
 
-/**
- * The DPR application was written against a key/value store and is left that
- * way; this stands in for it and keeps the documents on the server instead.
- *
- * Writes are version-checked. If somebody else saved the same document while
- * this tab was editing, the server refuses the write and hands back what is
- * stored — the tab takes that copy and tells the person, rather than quietly
- * overwriting a colleague's work.
- */
-export function installServerStorage({ onConflict } = {}) {
-  const cache = new Map();   // key -> { value, version }
-
-  const storage = {
-    async get(key) {
-      if (cache.has(key)) {
-        const hit = cache.get(key);
-        return hit.value === null ? null : { value: hit.value };
-      }
-      const row = await api.get(`/state/${encodeURIComponent(key)}`);
-      const value = row.data === null || row.data === undefined ? null : JSON.stringify(row.data);
-      cache.set(key, { value, version: row.version ?? 0 });
-      return value === null ? null : { value };
-    },
-
-    async set(key, value) {
-      const known = cache.get(key);
-      // Nothing actually changed — do not spend a version on it. This matters
-      // with several people in the app: the fewer writes, the fewer conflicts.
-      if (known && known.value === value) return;
-
-      let data;
-      try { data = JSON.parse(value); } catch { data = value; }
-
-      try {
-        const saved = await api.put(`/state/${encodeURIComponent(key)}`, { data, version: known?.version });
-        cache.set(key, { value, version: saved.version });
-      } catch (e) {
-        if (e.status === 409) {
-          // take the stored copy so the next read is honest
-          const theirs = e.payload?.data ?? null;
-          cache.set(key, {
-            value: theirs === null ? null : JSON.stringify(theirs),
-            version: e.payload?.currentVersion ?? 0,
-          });
-          onConflict?.(key, e.payload);
-          return;
-        }
-        throw e;
-      }
-    },
-  };
-
-  if (typeof window !== 'undefined') window.storage = storage;
-  return storage;
-}
+export const people = {
+  logins: () => api.get('/auth/users'),
+  addLogin: (body) => api.post('/auth/users', body),
+  updateLogin: (id, body) => api.patch(`/auth/users/${id}`, body),
+  rename: (from, to) => api.post('/people/rename', { from, to }),
+  replace: (body) => api.post('/people/replace', body),
+  left: (name) => api.post('/people/left', { name }),
+  back: (name) => api.post('/people/back', { name }),
+};
 
 /* ---------------- letter numbering ---------------- */
 
@@ -153,6 +107,11 @@ export const letters = {
   replySeen: (letterId) => api.patch(`${L}/letters/${letterId}/seen`),
   remove: (letterId) => api.del(`${L}/letters/${letterId}`),
   replan: (projectId) => api.post(`${L}/projects/${projectId}/replan`),
+
+  files: (projectId) => api.get(`${L}/projects/${projectId}/files`),
+  addFile: (projectId, file) => api.post(`${L}/projects/${projectId}/files?name=${encodeURIComponent(file.name)}`, undefined, { file }),
+  removeFile: (id) => api.del(`${L}/files/${id}`),
+  fileUrl: (id) => `${BASE}${L}/files/${id}`,
 
   employees: () => api.get(`${L}/employees`),
   mainProjects: () => api.get(`${L}/main-projects`),

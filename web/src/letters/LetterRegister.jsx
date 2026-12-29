@@ -6,6 +6,7 @@ import {
 } from './ui.jsx';
 import PendingLetters from './PendingLetters.jsx';
 import SubmittedReplies from './SubmittedReplies.jsx';
+import RegisterFiles from './RegisterFiles.jsx';
 
 const CATEGORIES = ['INWARD', 'OUTWARD', 'OTHER'];
 const CATEGORY_LABEL = { INWARD: 'Inward', OUTWARD: 'Outward', OTHER: 'Other' };
@@ -399,6 +400,7 @@ function LetterTable({ projectId, openLetter = null, onBack }) {
         </Panel>
       </div>
 
+      <RegisterFiles projectId={projectId} />
       <SubmittedReplies rows={submitted} onOpen={(f) => setEditing(f.letterId)} onSeen={load} />
 
       {!!pending.length && (
